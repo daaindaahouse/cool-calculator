@@ -427,8 +427,8 @@
   // The range runs to at least 2 so that an even match sits in the middle.
   const ratioRange = (key) => (s) => [0, Math.max(2, niceCeil(1.25 * (Number(s[key]) || 0)))];
   const STRENGTH_VARS = [
-    { key: 'acres', label: 'Acres, yours ÷ theirs', dp: 2, range: ratioRange('acres') },
-    { key: 'wpa', label: 'WPA, yours ÷ theirs', dp: 2, range: ratioRange('wpa') },
+    { key: 'acres', label: 'Acres ratio (caster/target)', dp: 2, range: ratioRange('acres') },
+    { key: 'wpa', label: 'WPA ratio (caster/target)', dp: 2, range: ratioRange('wpa') },
   ];
 
   /** Drain a tick across one input: what can roll after rounding, against the exact 1% and 7% lines. */
@@ -488,7 +488,7 @@
       $('#drWpa').textContent = fmtMult(calc.wpa);
       $('#drWpaNote').textContent = calc.wpa === 0 ? 'you have no wizards'
         : !Number.isFinite(calc.wpaRatio) ? 'they have no wizards'
-        : calc.wpaRatio >= 1 ? `yours ≥ theirs, ${trim(calc.wpaRatio, 3)}` : `yours ÷ theirs ${trim(calc.wpaRatio, 3)}`;
+        : calc.wpaRatio >= 1 ? `caster ≥ target, ${trim(calc.wpaRatio, 3)}` : `caster ÷ target ${trim(calc.wpaRatio, 3)}`;
       $('#drStrCalc').textContent = fmtStrength(calc.strength);
       for (const el of $$('#drStrCard [data-calc], #drStrEq')) el.classList.toggle('is-dim', !!d.manual.on);
 
