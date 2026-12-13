@@ -402,24 +402,16 @@
     for (const panel of $$('[data-panel]')) panel.hidden = panel.dataset.panel !== state.defTab;
 
     // Verdict
-    const a = res.atk.final;
-    const d = res.def.final;
+    const a = Math.round(res.atk.final);
+    const d = Math.round(res.def.final);
     $('#vAtk').textContent = fmtInt(a);
     $('#vDef').textContent = fmtInt(d);
     const v = $('#verdict');
-    v.classList.remove('win', 'lose');
-    if (!(a > 0) || !(d > 0)) {
-      $('#vHead').textContent = 'Waiting for both sides';
-      $('#vSub').textContent = 'Paste your province and a Spy on Province to compare.';
-    } else if (a > d) {
-      v.classList.add('win');
-      $('#vHead').textContent = '✔ Attack breaks through';
-      $('#vSub').textContent = `${fmtInt(a - d)} to spare · ${((a / d - 1) * 100).toFixed(1)}% over their defence`;
-    } else {
-      v.classList.add('lose');
-      $('#vHead').textContent = '✘ Attack falls short';
-      $('#vSub').textContent = `Need ${fmtInt(d - a + 1)} more · ${((d / a - 1) * 100).toFixed(1)}% under their defence`;
-    }
+    const ready = a > 0 && d > 0;
+    v.classList.toggle('win', ready && a > d);
+    v.classList.toggle('lose', ready && a <= d);
+    $('#vHead').textContent = !ready ? 'Waiting for both sides' : (a > d ? '+' : a < d ? '−' : '') + fmtInt(Math.abs(a - d));
+    $('#vSub').textContent = ready ? '' : 'Paste your province and a Spy on Province to compare.';
   }
 
   /* ------------------------------------------------------------------ *
@@ -447,6 +439,9 @@
       const [side, field] = k.split('.');
       if (field === 'paste') { applyPaste(side); renderUnits(side); }
       else if (field === 'race') { blankUnits(side); renderUnits(side); }
+      // Any morale tick box moves morale straight to the new max. Spring is shared, so it moves both sides.
+      else if (k === 'spring') { const r = compute(state); state.atk.morale = r.atk.maxMorale; state.def.morale = r.def.maxMorale; }
+      else if (field === 'moraleCouncilor') state[side].morale = compute(state)[side].maxMorale;
     } else return;
     save();
     sync();

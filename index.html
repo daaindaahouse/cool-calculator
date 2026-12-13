@@ -3,16 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Cool Calculator</title>
+  <title>TKoC Calculator</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
 <header class="top">
-  <div>
-    <h1>Cool Calculator</h1>
-    <p>Your attack against a spied province’s defence. Everything is saved in this browser.</p>
-  </div>
+  <h1>TKoC Calculator</h1>
   <button type="button" class="ghost" data-action="resetAll">Reset all</button>
 </header>
 
@@ -39,7 +36,7 @@
       <h2><span class="role">Attacker</span> You</h2>
       <button type="button" class="ghost small" data-action="clearSide" data-side="atk">Clear</button>
     </div>
-    <label class="field-label" for="atkPaste">Your province page</label>
+    <label class="field-label" for="atkPaste">Paste Province Page here</label>
     <textarea id="atkPaste" data-k="atk.paste" rows="5" spellcheck="false" placeholder="Paste your own province page here…"></textarea>
     <p class="info" id="atkInfo"></p>
     <div class="race-row">
@@ -83,7 +80,7 @@
   <section class="card span2 morale">
     <div class="card-head">
       <h2>Morale</h2>
-      <label class="check"><input type="checkbox" data-k="spring"><span>Spring</span><small>+10 max morale, both sides</small></label>
+      <p class="hint">Ticking or unticking anything here sets morale to the new max.</p>
     </div>
     <div class="morale-grid">
       <div class="morale-side atk">
@@ -92,6 +89,7 @@
         <p class="max-line">Max <b id="atkMaxMorale">100%</b>
           <button type="button" class="ghost small" data-action="maxMorale" data-side="atk">Set to max</button>
           <span class="over" id="atkMoraleOver" hidden>above max</span></p>
+        <label class="check"><input type="checkbox" data-k="spring"><span>Spring (+10 max)</span><small>both sides</small></label>
         <label class="check" id="atkMoraleCouncilorRow"><input type="checkbox" data-k="atk.moraleCouncilor"><span id="atkMoraleCouncilorName"></span><small>councilor</small></label>
         <p class="result-line">Attack <output id="atkMoraleMult">×1.0000</output></p>
       </div>
@@ -101,6 +99,7 @@
         <p class="max-line">Max <b id="defMaxMorale">100%</b>
           <button type="button" class="ghost small" data-action="maxMorale" data-side="def">Set to max</button>
           <span class="over" id="defMoraleOver" hidden>above max</span></p>
+        <label class="check"><input type="checkbox" data-k="spring"><span>Spring (+10 max)</span><small>both sides</small></label>
         <label class="check" id="defMoraleCouncilorRow"><input type="checkbox" data-k="def.moraleCouncilor"><span id="defMoraleCouncilorName"></span><small>councilor</small></label>
         <p class="result-line">Defence <output id="defMoraleMult">×1.0000</output></p>
       </div>

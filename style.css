@@ -61,12 +61,11 @@ small { color: var(--muted); font-size: 12px; }
   margin: 0 auto;
   padding: 20px 16px 12px;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
 }
 .top h1 { font-size: 22px; letter-spacing: -0.01em; }
-.top p { color: var(--muted); }
 
 /* ---------- Verdict bar ---------- */
 
@@ -104,6 +103,8 @@ small { color: var(--muted); font-size: 12px; }
 }
 .v-mid strong { font-size: 16px; }
 .v-mid span { color: var(--muted); font-size: 13px; }
+.v-mid span:empty { display: none; }
+.verdict:is(.win, .lose) .v-mid strong { font-size: 26px; line-height: 1.15; font-variant-numeric: tabular-nums; }
 .verdict.win .v-mid { background: var(--good-soft); }
 .verdict.win .v-mid strong { color: var(--good); }
 .verdict.lose .v-mid { background: var(--bad-soft); }
