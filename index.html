@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cool Calculator</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <div>
+    <h1>Cool Calculator</h1>
+    <p>Your attack against a spied province’s defence. Everything is saved in this browser.</p>
+  </div>
+  <button type="button" class="ghost" data-action="resetAll">Reset all</button>
+</header>
+
+<section class="verdict" id="verdict" aria-live="polite">
+  <div class="v-side atk">
+    <span class="v-label">Your attack</span>
+    <span class="v-num" id="vAtk">0</span>
+  </div>
+  <div class="v-mid">
+    <strong id="vHead">Waiting for both sides</strong>
+    <span id="vSub"></span>
+  </div>
+  <div class="v-side def">
+    <span class="v-label">Their defence</span>
+    <span class="v-num" id="vDef">0</span>
+  </div>
+</section>
+
+<main class="grid">
+
+  <!-- ============ Attacker: province + units ============ -->
+  <section class="card atk">
+    <div class="card-head">
+      <h2><span class="role">Attacker</span> You</h2>
+      <button type="button" class="ghost small" data-action="clearSide" data-side="atk">Clear</button>
+    </div>
+    <label class="field-label" for="atkPaste">Your province page</label>
+    <textarea id="atkPaste" data-k="atk.paste" rows="5" spellcheck="false" placeholder="Paste your own province page here…"></textarea>
+    <p class="info" id="atkInfo"></p>
+    <div class="race-row">
+      <label for="atkRace">Race</label>
+      <select id="atkRace" data-k="atk.race" data-races></select>
+    </div>
+    <div class="units" id="atkUnits"></div>
+  </section>
+
+  <!-- ============ Defender: intel + units ============ -->
+  <section class="card def">
+    <div class="card-head">
+      <h2><span class="role">Defender</span> Target</h2>
+      <button type="button" class="ghost small" data-action="clearSide" data-side="def">Clear</button>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Intel on the target">
+      <button type="button" role="tab" data-action="tab" data-tab="sop">Province <small>SOP</small></button>
+      <button type="button" role="tab" data-action="tab" data-tab="sob">Buildings <small>SoB</small></button>
+      <button type="button" role="tab" data-action="tab" data-tab="som">Military <small>SoM</small></button>
+    </div>
+    <div data-panel="sop">
+      <textarea data-k="def.paste" rows="5" spellcheck="false" aria-label="Spy on Province" placeholder="Paste a Spy on Province here…"></textarea>
+    </div>
+    <div data-panel="sob" hidden>
+      <textarea data-k="def.sob" rows="5" spellcheck="false" aria-label="Spy on Building" placeholder="Paste a Spy on Building here…"></textarea>
+      <p class="hint">Saved, but not read yet. For now, set Walls by hand under Defence bonuses.</p>
+    </div>
+    <div data-panel="som" hidden>
+      <textarea data-k="def.som" rows="5" spellcheck="false" aria-label="Spy on Military" placeholder="Paste a Spy on Military here…"></textarea>
+      <p class="hint">Saved, but not read yet. For now, lower the Home counts below for any units that are away.</p>
+    </div>
+    <p class="info" id="defInfo"></p>
+    <div class="race-row">
+      <label for="defRace">Race</label>
+      <select id="defRace" data-k="def.race" data-races></select>
+    </div>
+    <div class="units" id="defUnits"></div>
+  </section>
+
+  <!-- ============ Morale ============ -->
+  <section class="card span2 morale">
+    <div class="card-head">
+      <h2>Morale</h2>
+      <label class="check"><input type="checkbox" data-k="spring"><span>Spring</span><small>+10 max morale, both sides</small></label>
+    </div>
+    <div class="morale-grid">
+      <div class="morale-side atk">
+        <h3>You</h3>
+        <label class="morale-val">Morale <span class="unit-input"><input type="number" data-k="atk.morale" min="0" max="200" step="0.1"><i>%</i></span></label>
+        <p class="max-line">Max <b id="atkMaxMorale">100%</b>
+          <button type="button" class="ghost small" data-action="maxMorale" data-side="atk">Set to max</button>
+          <span class="over" id="atkMoraleOver" hidden>above max</span></p>
+        <label class="check" id="atkMoraleCouncilorRow"><input type="checkbox" data-k="atk.moraleCouncilor"><span id="atkMoraleCouncilorName"></span><small>councilor</small></label>
+        <p class="result-line">Attack <output id="atkMoraleMult">×1.0000</output></p>
+      </div>
+      <div class="morale-side def">
+        <h3>Target</h3>
+        <label class="morale-val">Morale <span class="unit-input"><input type="number" data-k="def.morale" min="0" max="200" step="0.1"><i>%</i></span></label>
+        <p class="max-line">Max <b id="defMaxMorale">100%</b>
+          <button type="button" class="ghost small" data-action="maxMorale" data-side="def">Set to max</button>
+          <span class="over" id="defMoraleOver" hidden>above max</span></p>
+        <label class="check" id="defMoraleCouncilorRow"><input type="checkbox" data-k="def.moraleCouncilor"><span id="defMoraleCouncilorName"></span><small>councilor</small></label>
+        <p class="result-line">Defence <output id="defMoraleMult">×1.0000</output></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Attack bonuses ============ -->
+  <section class="card atk">
+    <div class="card-head"><h2>Attack bonuses</h2></div>
+
+    <div class="row static">
+      <span id="atkRaceLabel">No race selected</span>
+      <output data-f="atk.race">—</output>
+    </div>
+
+    <h3>Knowledge</h3>
+    <div class="row">
+      <div class="seg" role="radiogroup" aria-label="Your knowledge">
+        <label><input type="radio" name="atkKnow" value="0" data-k="atk.knowledge"><span>None</span></label>
+        <label><input type="radio" name="atkKnow" value="1" data-k="atk.knowledge"><span>Leather armor</span></label>
+        <label><input type="radio" name="atkKnow" value="2" data-k="atk.knowledge"><span>+ Metal weapons</span></label>
+        <label><input type="radio" name="atkKnow" value="3" data-k="atk.knowledge"><span>+ Theo</span></label>
+      </div>
+      <output data-f="atk.knowledge">—</output>
+    </div>
+
+    <h3>Buildings</h3>
+    <div class="row">
+      <label class="check"><input type="checkbox" data-k="atk.blacksmiths.on"><span>Blacksmiths</span></label>
+      <span class="unit-input"><input type="number" data-k="atk.blacksmiths.pct" data-autocheck="atk.blacksmiths.on" min="0" max="40" step="0.1" aria-label="Blacksmiths percent"><i>%</i></span>
+      <small>max 40</small>
+      <output data-f="atk.blacksmiths">—</output>
+    </div>
+    <div class="row">
+      <label class="check"><input type="checkbox" data-k="atk.docks.on"><span>Docks</span></label>
+      <span class="unit-input"><input type="number" data-k="atk.docks.pct" data-autocheck="atk.docks.on" min="0" max="10" step="0.1" aria-label="Docks percent"><i>%</i></span>
+      <small>max 10</small>
+      <output data-f="atk.docks">—</output>
+    </div>
+
+    <h3>Effects</h3>
+    <div class="row">
+      <label class="check"><input type="checkbox" data-k="atk.enrage.on"><span>Enrage</span></label>
+      <span class="unit-input"><i>×</i><input type="number" data-k="atk.enrage.n" data-autocheck="atk.enrage.on" min="0" max="99" step="1" aria-label="Enrage count"></span>
+      <small>7.5% each</small>
+      <output data-f="atk.enrage">—</output>
+    </div>
+    <div class="row">
+      <label class="check"><input type="checkbox" data-k="atk.rufunka.on"><span>Rufunka</span></label>
+      <span class="unit-input"><i>×</i><input type="number" data-k="atk.rufunka.n" data-autocheck="atk.rufunka.on" min="0" max="99" step="1" aria-label="Rufunka count"></span>
+      <small>25% each</small>
+      <output data-f="atk.rufunka">—</output>
+    </div>
+
+    <div id="atkCouncilorGroup">
+      <h3>Councilor</h3>
+      <div class="row">
+        <label class="check"><input type="checkbox" data-k="atk.arrk"><span>Arrk Maneater</span></label>
+        <small>+8% attack</small>
+        <output data-f="atk.arrk">—</output>
+      </div>
+    </div>
+
+    <div class="total">
+      <span>Total attack bonus</span>
+      <output id="atkBonusTotal">+0.0%</output>
+      <p id="atkBonusList"></p>
+    </div>
+  </section>
+
+  <!-- ============ Defence bonuses ============ -->
+  <section class="card def">
+    <div class="card-head"><h2>Defence bonuses</h2></div>
+
+    <div class="row static">
+      <span id="defRaceLabel">No race selected</span>
+      <output data-f="def.race">—</output>
+    </div>
+
+    <h3>Knowledge</h3>
+    <div class="row">
+      <div class="seg" role="radiogroup" aria-label="Target’s knowledge">
+        <label><input type="radio" name="defKnow" value="0" data-k="def.knowledge"><span>None</span></label>
+        <label><input type="radio" name="defKnow" value="1" data-k="def.knowledge"><span>Leather armor</span></label>
+        <label><input type="radio" name="defKnow" value="2" data-k="def.knowledge"><span>+ Metal weapons</span></label>
+      </div>
+      <output data-f="def.knowledge">—</output>
+    </div>
+
+    <h3>Season</h3>
+    <div class="row">
+      <label class="check"><input type="checkbox" data-k="def.winter"><span>Winter</span></label>
+      <small>+5% defence</small>
+      <output data-f="def.winter">—</output>
+    </div>
+
+    <h3>Buildings</h3>
+    <div class="row">
+      <label class="check"><input type="checkbox" data-k="def.walls.on"><span>Walls</span></label>
+      <span class="unit-input"><input type="number" data-k="def.walls.pct" data-autocheck="def.walls.on" min="0" max="20" step="0.1" aria-label="Walls percent"><i>%</i></span>
+      <small>max 20</small>
+      <output data-f="def.walls">—</output>
+    </div>
+
+    <h3>Effects</h3>
+    <div class="row">
+      <label class="check"><input type="checkbox" data-k="def.shield.on"><span>Physical shield</span></label>
+      <span class="unit-input"><i>×</i><input type="number" data-k="def.shield.n" data-autocheck="def.shield.on" min="0" max="99" step="1" aria-label="Physical shield count"></span>
+      <small>10% each</small>
+      <output data-f="def.shield">—</output>
+    </div>
+
+    <div id="defCouncilorGroup">
+      <h3>Councilor</h3>
+      <div class="row">
+        <label class="check"><input type="checkbox" data-k="def.raistlin"><span>Raistlin Jamere</span></label>
+        <small>+5% defence</small>
+        <output data-f="def.raistlin">—</output>
+      </div>
+    </div>
+
+    <h3>Intel</h3>
+    <div class="row">
+      <label class="check"><input type="checkbox" data-k="def.sopVar"><span>SOP uncertainty</span></label>
+      <small>assume +10%</small>
+      <output data-f="def.sopVar">—</output>
+    </div>
+
+    <div class="total">
+      <span>Total defence bonus</span>
+      <output id="defBonusTotal">+0.0%</output>
+      <p id="defBonusList"></p>
+    </div>
+  </section>
+
+  <!-- ============ Totals ============ -->
+  <section class="card span2 totals">
+    <div class="card-head">
+      <h2>Totals</h2>
+      <p class="hint">Type over any boxed number to use your own figure. ↺ puts the calculated one back.</p>
+    </div>
+
+    <div class="eq atk">
+      <span class="eq-title">Your attack</span>
+      <label class="eq-cell">Raw
+        <span class="ov"><input type="text" inputmode="numeric" data-ov="atk.raw"><button type="button" data-action="resetOv" data-target="atk.raw" title="Back to calculated" aria-label="Reset raw attack">↺</button></span>
+      </label>
+      <span class="op">×</span>
+      <label class="eq-cell">Bonus
+        <span class="ov pct"><input type="text" inputmode="decimal" data-ov="atk.bonus"><i>%</i><button type="button" data-action="resetOv" data-target="atk.bonus" title="Back to calculated" aria-label="Reset attack bonus">↺</button></span>
+      </label>
+      <span class="op">×</span>
+      <span class="eq-cell">Morale <output id="atkEqMorale">1.0000</output></span>
+      <span class="op">=</span>
+      <label class="eq-cell final">Attack
+        <span class="ov"><input type="text" inputmode="numeric" data-ov="atk.final"><button type="button" data-action="resetOv" data-target="atk.final" title="Back to calculated" aria-label="Reset final attack">↺</button></span>
+      </label>
+    </div>
+
+    <div class="eq def">
+      <span class="eq-title">Their defence</span>
+      <label class="eq-cell">Raw
+        <span class="ov"><input type="text" inputmode="numeric" data-ov="def.raw"><button type="button" data-action="resetOv" data-target="def.raw" title="Back to calculated" aria-label="Reset raw defence">↺</button></span>
+      </label>
+      <span class="op">×</span>
+      <label class="eq-cell">Bonus
+        <span class="ov pct"><input type="text" inputmode="decimal" data-ov="def.bonus"><i>%</i><button type="button" data-action="resetOv" data-target="def.bonus" title="Back to calculated" aria-label="Reset defence bonus">↺</button></span>
+      </label>
+      <span class="op">×</span>
+      <span class="eq-cell">Morale <output id="defEqMorale">1.0000</output></span>
+      <span class="op">=</span>
+      <label class="eq-cell final">Defence
+        <span class="ov"><input type="text" inputmode="numeric" data-ov="def.final"><button type="button" data-action="resetOv" data-target="def.final" title="Back to calculated" aria-label="Reset final defence">↺</button></span>
+      </label>
+    </div>
+  </section>
+
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>
