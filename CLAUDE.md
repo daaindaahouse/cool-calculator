@@ -36,8 +36,8 @@ function in a comment so it can be re-checked.
 ## Layout
 
 - `app.js`: page shell (tabs, saved state, input binding) and the Attack calculator.
-- `odds.js`: magic and thievery success maths, no DOM. Runs in Node for checks.
-- `odds-ui.js`: the Magic and Thievery tabs and their chart.
+- `odds.js`: magic and thievery success maths, spell strength and Drain, no DOM. Runs in Node for checks.
+- `odds-ui.js`: the Magic, Thievery and Drain tabs and their charts.
 - `worker/`: Cloudflare Worker that stores shared SoPs.
 
 Game numbers live in constants at the top of `app.js` and `odds.js`.

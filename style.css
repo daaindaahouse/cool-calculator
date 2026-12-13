@@ -436,7 +436,7 @@ button { cursor: pointer; }
 
 /* ---------- Discord summary ---------- */
 
-.summary-tools { display: flex; align-items: center; gap: 10px; }
+.summary-tools, .head-tools { display: flex; align-items: center; gap: 10px; }
 .primary {
   min-width: 96px;
   padding: 5px 14px;
@@ -515,6 +515,12 @@ button.op-row[aria-pressed="true"] .meter { background: var(--surface); }
 .chart .axis-title { font-size: 12px; }
 .chart .series { fill: none; stroke: var(--series); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .chart .wash { fill: var(--series); opacity: 0.1; }
+.chart .series.exact { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 4 4; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 6px; font-size: 12px; color: var(--muted); }
+.chart-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.chart-legend i { display: inline-block; width: 18px; border-top: 2px solid var(--series); }
+.chart-legend i.band { height: 10px; border-bottom: 2px solid var(--series); background: color-mix(in srgb, var(--series) 10%, transparent); }
+.chart-legend i.exact { border-top: 1.5px dashed var(--muted); }
 .chart .dot { fill: var(--series); stroke: var(--surface); stroke-width: 2; }
 .chart .cur-label { fill: var(--ink); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
 .chart-tip {

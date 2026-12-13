@@ -6,6 +6,13 @@
       "runtimeExecutable": "python",
       "runtimeArgs": ["-m", "http.server", "8321", "--bind", "127.0.0.1"],
       "port": 8321
+    },
+    {
+      "name": "cool-calculator-alt",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8331", "--bind", "127.0.0.1"],
+      "port": 8331,
+      "autoPort": false
     }
   ]
 }

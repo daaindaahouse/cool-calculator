@@ -28,6 +28,7 @@
   <button type="button" role="tab" data-action="page" data-page="attack">Attack calculator</button>
   <button type="button" role="tab" data-action="page" data-page="magic">Magic calculator</button>
   <button type="button" role="tab" data-action="page" data-page="thievery">Thievery calculator</button>
+  <button type="button" role="tab" data-action="page" data-page="drain">Drain calculator</button>
 </nav>
 
 <div data-page-panel="attack">
@@ -594,6 +595,94 @@
       <h2 id="thieveryChartTitle">Success chance by TPA ratio</h2>
     </div>
     <div class="chart" id="thieveryChart"></div>
+  </section>
+
+</div>
+</div>
+
+<!-- ======================= Drain ======================= -->
+<div data-page-panel="drain" hidden>
+<section class="verdict odds" aria-live="polite">
+  <div class="v-side atk">
+    <span class="v-label">Strength</span>
+    <span class="v-num" id="drStr">0</span>
+  </div>
+  <div class="v-mid">
+    <strong id="drRange">0</strong>
+    <span id="drSub"></span>
+  </div>
+  <div class="v-side def">
+    <span class="v-label">Target mana</span>
+    <span class="v-num" id="drManaOut">0</span>
+  </div>
+</section>
+
+<div class="grid">
+
+  <section class="card atk">
+    <div class="card-head">
+      <h2><span class="role">Caster</span> You</h2>
+      <button type="button" class="ghost small" data-action="resetPage" data-page="drain">Reset</button>
+    </div>
+    <div class="fields">
+      <label class="field">Acres <span class="unit-input"><input class="wide" type="number" data-k="drain.me.acres" min="1" step="1"></span></label>
+      <label class="field">WPA <span class="unit-input"><input type="number" data-k="drain.me.wpa" min="0" step="0.05"></span></label>
+    </div>
+    <p class="hint">Strength uses all your wizards, not just the ones you send.</p>
+  </section>
+
+  <section class="card def">
+    <div class="card-head"><h2><span class="role">Target</span> Them</h2></div>
+    <div class="fields">
+      <label class="field">Acres <span class="unit-input"><input class="wide" type="number" data-k="drain.them.acres" min="1" step="1"></span></label>
+      <label class="field">WPA <span class="unit-input"><input type="number" data-k="drain.them.wpa" min="0" step="0.05"></span></label>
+      <label class="field">Mana <span class="unit-input"><input type="number" data-k="drain.mana" min="0" max="110" step="1"><i>%</i></span></label>
+    </div>
+  </section>
+
+  <section class="card span2" id="drStrCard">
+    <div class="card-head">
+      <h2>Strength</h2>
+      <div class="head-tools">
+        <label class="check"><input type="checkbox" data-k="drain.manual.on"><span>Set by hand</span></label>
+        <span class="unit-input"><input type="number" data-k="drain.manual.str" data-autocheck="drain.manual.on" min="0" max="100" step="1" aria-label="Strength set by hand"><i>%</i></span>
+      </div>
+    </div>
+    <div class="eq plain">
+      <span class="eq-cell">Size <output id="drSize"></output><small id="drSizeNote"></small></span>
+      <span class="op">×</span>
+      <span class="eq-cell">WPA <output id="drWpa"></output><small id="drWpaNote"></small></span>
+      <span class="op">=</span>
+      <span class="eq-cell final">Strength <output id="drStrCalc"></output><small>fixed when cast</small></span>
+    </div>
+    <p class="hint" id="drStrNote"></p>
+  </section>
+
+  <section class="card span2">
+    <div class="card-head">
+      <h2 id="drManaTitle">Drain a tick by target mana</h2>
+      <p class="hint">Click the chart to use that value.</p>
+    </div>
+    <p class="chart-legend"><span><i class="band"></i>What can roll, after rounding</span><span><i class="exact"></i>1% and 7% before rounding</span></p>
+    <div class="chart" id="drainManaChart"></div>
+    <p class="hint">The target loses the whole roll, even when it takes you past 100 mana and you keep less.</p>
+  </section>
+
+  <section class="card span2">
+    <div class="card-head">
+      <h2 id="drStrTitle">Drain a tick by strength</h2>
+      <p class="hint">Click the chart to set strength by hand.</p>
+    </div>
+    <p class="chart-legend"><span><i class="band"></i>What can roll, after rounding</span><span><i class="exact"></i>1% and 7% before rounding</span></p>
+    <div class="chart" id="drainStrChart"></div>
+  </section>
+
+  <section class="card span2">
+    <div class="card-head">
+      <h2><label for="drainChartVar" id="drainChartTitle">Strength by</label> <select id="drainChartVar" data-k="drain.chartVar"></select></h2>
+      <p class="hint">Click the chart to use that value.</p>
+    </div>
+    <div class="chart" id="drainChart"></div>
   </section>
 
 </div>

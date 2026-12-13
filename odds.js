@@ -112,6 +112,13 @@
   const OP_BY_ID = Object.fromEntries(OPS.map((o) => [o.id, o]));
   const ROLL_SIDES = 1000; // Thievery.class.inc.php thieveryEffect()
 
+  // Effect.class.inc.php getStrength(): the result is held to this range.
+  const STRENGTH_MIN = 0.0001;
+  const STRENGTH_MAX = 1;
+  // magic/DrainSpell.class.inc.php ($minMana, $maxMana): percent of the target's mana a tick.
+  const DRAIN_MIN_PCT = 1;
+  const DRAIN_MAX_PCT = 7;
+
   /* ------------------------------------------------------------------ *
    * Helpers
    * ------------------------------------------------------------------ */
@@ -120,6 +127,8 @@
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, num(v)));
   const clampFactor = (m) => Math.min(FACTOR_MAX, Math.max(FACTOR_MIN, m));
   const round = Math.round; // matches PHP round() for the non-negative values used here
+  // PHP round() first rounds to 15 significant digits, so 2.4999999999999996 goes up, not down.
+  const phpRound = (v) => Math.round(Number(v.toPrecision(15)));
   const pct = (p) => 1 + p / 100;
   const product = (factors) => factors.reduce((m, f) => (f.active ? m * f.mult : m), 1);
   const stacks = (s) => (s && s.on ? clamp(s.n, 0, 99) : 0);
@@ -281,6 +290,40 @@
     return out;
   }
 
+  /**
+   * Spell strength, fixed when the spell is cast. Effect.class.inc.php getStrength(), called
+   * from Magic.class.inc.php getStrength() with each side's total wizards over its acres.
+   * The size part is not clamped on its own, so a gap past 10:1 takes strength to the minimum.
+   */
+  function spellStrength(p) {
+    const mine = Math.max(0, num(p.myAcres));
+    const theirs = Math.max(0, num(p.theirAcres));
+    const myWpa = Math.max(0, num(p.myWpa));
+    const theirWpa = Math.max(0, num(p.theirWpa));
+    const ratio = mine > 0 && theirs > 0 ? Math.min(mine, theirs) / Math.max(mine, theirs) : 0;
+    const size = ratio > 0 ? 1 + Math.log10(ratio) : -Infinity;
+    // Both sides have wizards: log of the ratio, held to 0.0001..1. Only the target has
+    // wizards: 0. Otherwise (neither, or only you): 1.
+    const wpa = myWpa && theirWpa ? clamp(1 + Math.log10(myWpa / theirWpa), STRENGTH_MIN, 1) : theirWpa ? 0 : 1;
+    const raw = size * wpa * (p.friendly ? 2 : 1);
+    return { size, sizeRatio: ratio, wpa, wpaRatio: theirWpa ? myWpa / theirWpa : Infinity, strength: clamp(Number.isNaN(raw) ? 0 : raw, STRENGTH_MIN, STRENGTH_MAX) };
+  }
+
+  /**
+   * Mana Drain moves each tick. magic/DrainSpell.class.inc.php spellEffect():
+   * mt_rand(round(mana * s * 1%), round(mana * s * 7%)), every whole number equally likely.
+   * The target loses the whole roll; the caster's gain is then capped at 100 mana.
+   */
+  function drainRange(mana, strength) {
+    const m = Math.max(0, num(mana));
+    const s = clamp(strength, 0, STRENGTH_MAX);
+    const exactLo = m * (s * DRAIN_MIN_PCT / 100);
+    const exactHi = m * (s * DRAIN_MAX_PCT / 100);
+    const lo = phpRound(exactLo);
+    const hi = phpRound(exactHi);
+    return { lo, hi, avg: (lo + hi) / 2, exactLo, exactHi, exactAvg: (exactLo + exactHi) / 2 };
+  }
+
   /* ------------------------------------------------------------------ *
    * Thievery
    * ------------------------------------------------------------------ */
@@ -336,6 +379,7 @@
   const api = {
     SPELLS, SPELL_BY_ID, OPS, OP_BY_ID, COUNCILORS, SPELL_PCT, MAX_TICKS, CASTER_WPA_WEIGHT,
     councilorFor, magicOdds, removalOdds, isRemovalSpell, magicWarnings, thieveryOdds, opChance,
+    spellStrength, drainRange, STRENGTH_MIN, DRAIN_MIN_PCT, DRAIN_MAX_PCT,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.TKoCOdds = api;

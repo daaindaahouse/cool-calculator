@@ -85,18 +85,40 @@
     return { lo, hi, pts };
   }
 
+  /** Screen points for a line. `step` draws whole-number values as flat steps that change halfway between samples. */
+  function vertices(pts, sx, sy, step) {
+    if (!step) return pts.map((p) => [sx(p.x), sy(p.y)]);
+    const out = [[sx(pts[0].x), sy(pts[0].y)]];
+    for (let i = 1; i < pts.length; i++) {
+      if (pts[i].y === pts[i - 1].y) continue;
+      const xm = sx((pts[i - 1].x + pts[i].x) / 2);
+      out.push([xm, sy(pts[i - 1].y)], [xm, sy(pts[i].y)]);
+    }
+    const last = pts[pts.length - 1];
+    out.push([sx(last.x), sy(last.y)]);
+    return out;
+  }
+  const toPath = (v) => 'M' + v.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' L');
+
+  /**
+   * By default a chance (0-100%) against one input. Options for other charts:
+   * yMax / yTicks / yFmt for the y axis, step for stepped lines, band (a lower line; the
+   * wash fills between it and pts), lines (extra paths drawn under the main one),
+   * tip(index) for the hover text and current.label for the marker's text.
+   */
   function drawChart(box, cfg) {
     const { height: h, left, right, top, bottom } = CHART;
     const w = Math.max(320, Math.round(box.clientWidth) || 720);
     const { lo, hi, pts } = cfg;
+    const yMax = cfg.yMax ?? 1;
+    const yFmt = cfg.yFmt ?? ((p) => `${p * 100}%`);
     const sx = (x) => left + (x - lo) / (hi - lo) * (w - left - right);
-    const sy = (p) => top + (1 - p) * (h - top - bottom);
-    const xy = (p) => `${sx(p.x).toFixed(1)},${sy(p.y).toFixed(1)}`;
+    const sy = (p) => top + (1 - p / yMax) * (h - top - bottom);
 
     let g = '';
-    for (const p of [0, 0.25, 0.5, 0.75, 1]) {
+    for (const p of cfg.yTicks ?? [0, 0.25, 0.5, 0.75, 1]) {
       g += `<line class="grid-line" x1="${left}" x2="${w - right}" y1="${sy(p)}" y2="${sy(p)}"/>`;
-      g += `<text class="axis-text" x="${left - 8}" y="${sy(p) + 4}" text-anchor="end">${p * 100}%</text>`;
+      g += `<text class="axis-text" x="${left - 8}" y="${sy(p) + 4}" text-anchor="end">${yFmt(p)}</text>`;
     }
     for (const t of niceTicks(lo, hi, w < 520 ? 4 : 8)) {
       g += `<line class="grid-line" x1="${sx(t)}" x2="${sx(t)}" y1="${sy(0)}" y2="${sy(0) + 4}"/>`;
@@ -104,20 +126,25 @@
     }
     g += `<text class="axis-text axis-title" x="${(left + w - right) / 2}" y="${h - 4}" text-anchor="middle">${cfg.label}</text>`;
 
-    const line = pts.map(xy).join(' L');
-    g += `<path class="wash" d="M${sx(lo)},${sy(0)} L${line} L${sx(hi)},${sy(0)} Z"/>`;
-    g += `<path class="series" d="M${line}"/>`;
+    const main = vertices(pts, sx, sy, cfg.step);
+    const floor = cfg.band ? vertices(cfg.band, sx, sy, cfg.step).reverse() : [[sx(pts[pts.length - 1].x), sy(0)], [sx(pts[0].x), sy(0)]];
+    g += `<path class="wash" d="${toPath([...main, ...floor])} Z"/>`;
+    for (const l of cfg.lines || []) g += `<path class="series ${l.cls || ''}" d="${toPath(vertices(l.pts, sx, sy, l.step))}"/>`;
+    if (cfg.band) g += `<path class="series" d="${toPath(floor.slice().reverse())}"/>`;
+    g += `<path class="series" d="${toPath(main)}"/>`;
 
     // Where the inputs are now
     const cur = cfg.current;
+    const curLabel = cur.label ?? fmtChance(cur.y);
     if (cur.x >= lo && cur.x <= hi) {
       const cx = sx(cur.x);
       const cy = sy(cur.y);
       const flip = cx > w - right - 70;
       g += `<circle class="dot" cx="${cx}" cy="${cy}" r="5"/>`;
-      g += `<text class="cur-label" x="${cx + (flip ? -10 : 10)}" y="${cy < top + 22 ? cy + 18 : cy - 9}" text-anchor="${flip ? 'end' : 'start'}">${fmtChance(cur.y)}</text>`;
+      g += `<text class="cur-label" x="${cx + (flip ? -10 : 10)}" y="${cy < top + 22 ? cy + 18 : cy - 9}" text-anchor="${flip ? 'end' : 'start'}">${curLabel}</text>`;
     }
-    g += `<g class="hover" visibility="hidden"><line class="cross" y1="${top}" y2="${sy(0)}"/><circle class="dot" r="5"/></g>`;
+    const hoverDots = cfg.band ? 2 : 1;
+    g += `<g class="hover" visibility="hidden"><line class="cross" y1="${top}" y2="${sy(0)}"/>${'<circle class="dot" r="5"/>'.repeat(hoverDots)}</g>`;
 
     let svg = box.querySelector('svg');
     if (!svg) {
@@ -126,7 +153,7 @@
       wireChart(box);
     }
     svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
-    svg.setAttribute('aria-label', `${cfg.title} against ${cfg.label}. Now ${fmtChance(cur.y)} at ${trim(cur.x)}. Arrow keys read other values${cfg.pick ? ', Enter uses one' : ''}.`);
+    svg.setAttribute('aria-label', `${cfg.title} against ${cfg.label}. Now ${curLabel} at ${trim(cur.x)}. Arrow keys read other values${cfg.pick ? ', Enter uses one' : ''}.`);
     svg.classList.toggle('can-pick', !!cfg.pick);
     svg.innerHTML = g;
     box._chart = { ...cfg, sx, sy, w };
@@ -142,12 +169,17 @@
     const cx = c.sx(p.x);
     hover.querySelector('line').setAttribute('x1', cx);
     hover.querySelector('line').setAttribute('x2', cx);
-    hover.querySelector('circle').setAttribute('cx', cx);
-    hover.querySelector('circle').setAttribute('cy', c.sy(p.y));
+    [c.pts, c.band].forEach((series, i) => {
+      const dot = hover.querySelectorAll('circle')[i];
+      if (!dot || !series) return;
+      dot.setAttribute('cx', cx);
+      dot.setAttribute('cy', c.sy(series[index].y));
+    });
     const tip = box.querySelector('.chart-tip');
     tip.hidden = false;
-    tip.querySelector('b').textContent = fmtChance(p.y);
-    tip.querySelector('span').textContent = `${c.tipLabel || c.label} ${trim(p.x)}`;
+    const text = c.tip ? c.tip(index) : { b: fmtChance(p.y), s: `${c.tipLabel || c.label} ${trim(p.x)}` };
+    tip.querySelector('b').textContent = text.b;
+    tip.querySelector('span').textContent = text.s;
     const scale = box.querySelector('svg').getBoundingClientRect().width / c.w;
     const px = cx * scale;
     const onLeft = px > box.clientWidth - tip.offsetWidth - 20;
@@ -375,11 +407,119 @@
     },
   };
 
-  for (const page of [magicPage, thieveryPage]) {
+  /* ------------------------------------------------------------------ *
+   * Drain
+   * ------------------------------------------------------------------ */
+
+  const strengthOf = (d) => O.spellStrength({ myAcres: d.me.acres, theirAcres: d.them.acres, myWpa: d.me.wpa, theirWpa: d.them.wpa, friendly: false });
+  const handStrength = (d) => Math.min(1, Math.max(O.STRENGTH_MIN, (Number(d.manual.str) || 0) / 100));
+  const strengthUsed = (d) => (d.manual.on ? handStrength(d) : strengthOf(d).strength);
+  const rangeText = (r) => (r.lo === r.hi ? `${r.lo}` : `${r.lo}–${r.hi}`);
+  const fmtStrength = (s) => `${trim(s * 100, 1)}%`;
+
+  /** A round-ish number at or above v, so the chart's far edge lands on a tick. */
+  function niceCeil(v) {
+    if (!(v > 0)) return 1;
+    const mag = 10 ** Math.floor(Math.log10(v));
+    return Math.ceil(v / mag * 2) / 2 * mag;
+  }
+  // Up to double the other side's figure, so equal sizes sit in the middle; further if the input is already past that.
+  const vsRange = (key, other) => (s) => [0, Math.max(2 * (Number(getIn(s, other)) || 0), niceCeil(1.25 * (Number(getIn(s, key)) || 0)))];
+
+  const STRENGTH_VARS = [
+    { key: 'them.acres', label: 'Their acres', dp: 0, range: vsRange('them.acres', 'me.acres') },
+    { key: 'me.acres', label: 'Your acres', dp: 0, range: vsRange('me.acres', 'them.acres') },
+    { key: 'them.wpa', label: 'Their WPA', dp: 2, range: vsRange('them.wpa', 'me.wpa') },
+    { key: 'me.wpa', label: 'Your WPA', dp: 2, range: vsRange('me.wpa', 'them.wpa') },
+  ];
+
+  /** Drain a tick across one input: what can roll after rounding, against the exact 1% and 7% lines. */
+  function drawDrain(box, xs, at, cfg) {
+    const rows = xs.map((x) => ({ x, ...O.drainRange(...at(x)) }));
+    const peak = Math.max(...rows.map((r) => r.exactHi), ...rows.map((r) => r.hi));
+    const yMax = Math.max(2, Math.ceil(peak + 0.25));
+    const cur = O.drainRange(...at(cfg.x));
+    drawChart(box, {
+      lo: xs[0], hi: xs[xs.length - 1],
+      pts: rows.map((r) => ({ x: r.x, y: r.hi })),
+      band: rows.map((r) => ({ x: r.x, y: r.lo })),
+      step: true,
+      lines: [
+        { pts: rows.map((r) => ({ x: r.x, y: r.exactHi })), cls: 'exact' },
+        { pts: rows.map((r) => ({ x: r.x, y: r.exactLo })), cls: 'exact' },
+      ],
+      yMax, yTicks: niceTicks(0, yMax, 5).filter((t) => Number.isInteger(t)), yFmt: (v) => trim(v),
+      label: cfg.label, title: 'Mana drained a tick',
+      current: { x: cfg.x, y: cur.hi, label: rangeText(cur) },
+      tip: (i) => {
+        const r = rows[i];
+        return { b: `${rangeText(r)} mana, avg ${trim(r.avg, 1)}`, s: `${cfg.tipLabel(r.x)} · ${trim(r.exactLo, 2)}–${trim(r.exactHi, 2)} before rounding` };
+      },
+      pick: cfg.pick,
+    });
+  }
+
+  function pickAndSync(set) {
+    return (x) => { set(x); app.save(); app.sync(); };
+  }
+
+  const drainPage = {
+    id: 'drain',
+    defaults: () => ({
+      mana: 100, chartVar: 'them.acres',
+      me: { acres: 1000, wpa: 1 },
+      them: { acres: 1000, wpa: 1 },
+      manual: { on: false, str: 90 },
+    }),
+
+    init() {},
+
+    sync(state) {
+      const d = state.drain;
+      const calc = strengthOf(d);
+      const s = strengthUsed(d);
+      const mana = Math.max(0, Number(d.mana) || 0);
+      const r = O.drainRange(mana, s);
+
+      $('#drStr').textContent = fmtStrength(s);
+      $('#drManaOut').textContent = trim(mana, 0);
+      $('#drRange').textContent = `${rangeText(r)} mana a tick`;
+      $('#drSub').textContent = `avg ${trim(r.avg, 1)} · ${trim(r.exactLo, 2)}–${trim(r.exactHi, 2)} before rounding`;
+
+      // Strength card
+      $('#drSize').textContent = fmtMult(Math.max(0, calc.size));
+      $('#drSizeNote').textContent = calc.sizeRatio > 0 ? `smaller ÷ bigger ${trim(calc.sizeRatio, 3)}` : 'no acres';
+      $('#drWpa').textContent = fmtMult(calc.wpa);
+      $('#drWpaNote').textContent = calc.wpa === 0 ? 'you have no wizards'
+        : !Number.isFinite(calc.wpaRatio) ? 'they have no wizards'
+        : calc.wpaRatio >= 1 ? `yours ≥ theirs, ${trim(calc.wpaRatio, 3)}` : `yours ÷ theirs ${trim(calc.wpaRatio, 3)}`;
+      $('#drStrCalc').textContent = fmtStrength(calc.strength);
+      $('#drStrCard').classList.toggle('is-unused', !!d.manual.on);
+      $('#drStrNote').textContent = d.manual.on ? `Not used: strength is set by hand to ${fmtStrength(s)}.` : '';
+
+      // Drain by target mana: mana is a whole number in the game.
+      $('#drManaTitle').textContent = `Drain a tick by target mana, at ${fmtStrength(s)} strength`;
+      drawDrain($('#drainManaChart'), Array.from({ length: 111 }, (_, i) => i), (x) => [x, s], {
+        x: mana, label: 'Target mana', tipLabel: (x) => `${trim(x, 0)} mana`,
+        pick: pickAndSync((x) => app.setPath('drain.mana', Math.round(x))),
+      });
+
+      // Drain by strength, sampled finely so every rounding step shows.
+      $('#drStrTitle').textContent = `Drain a tick by strength, at ${trim(mana, 0)} target mana`;
+      drawDrain($('#drainStrChart'), Array.from({ length: 1001 }, (_, i) => i / 10), (x) => [mana, x / 100], {
+        x: s * 100, label: 'Strength %', tipLabel: (x) => `${trim(x, 1)}% strength`,
+        pick: pickAndSync((x) => { app.setPath('drain.manual.on', true); app.setPath('drain.manual.str', Number(x.toFixed(1))); }),
+      });
+
+      syncChart('drain', d, STRENGTH_VARS, () => true, (st) => strengthOf(st).strength, () => 'Strength');
+    },
+  };
+
+  for (const page of [magicPage, thieveryPage, drainPage]) {
     const init = page.init;
     page.init = (api) => { app = api; init.call(page); };
   }
-  (window.TKoCPages ||= []).push(magicPage, thieveryPage);
+  (window.TKoCPages ||= []).push(magicPage, thieveryPage, drainPage);
 
   // The chart is drawn to the pixel width it has, so redraw when that changes.
   let resizeQueued = false;
