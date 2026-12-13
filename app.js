@@ -208,7 +208,7 @@
       defTab: 'sop',
       summaryFmt: 'table',
       atk: { ...sideDefaults(), blacksmiths: { on: false, pct: CAPS.blacksmiths }, docks: { on: false, pct: CAPS.docks }, enrage: { on: false, n: 1 }, rufunka: { on: false, n: 1 }, arrk: false },
-      def: { ...sideDefaults(), sob: '', som: '', winter: false, walls: { on: false, pct: CAPS.walls }, shield: { on: false, n: 1 }, raistlin: false, sopVar: false },
+      def: { ...sideDefaults(), shared: null, sob: '', som: '', winter: false, walls: { on: false, pct: CAPS.walls }, shield: { on: false, n: 1 }, raistlin: false, sopVar: false },
     };
   }
 
@@ -320,6 +320,7 @@
     bits.push(info.race);
     if (info.acres != null) bits.push(`${fmtInt(info.acres)} acres`);
     if (info.hidden) bits.push(`${info.hidden} unit type${info.hidden > 1 ? 's' : ''} hidden`);
+    if (s.shared?.savedAt) bits.push(`shared ${sharedNote(s.shared)}`);
     el.textContent = bits.join(' · ');
   }
 
@@ -415,6 +416,7 @@
     $('#vSub').textContent = ready ? '' : 'Paste your province and a Spy on Province to compare.';
 
     $('#summaryText').textContent = buildSummary(state, res);
+    renderShareState();
   }
 
   /* ------------------------------------------------------------------ *
@@ -526,6 +528,169 @@
   }
 
   /* ------------------------------------------------------------------ *
+   * Shared reports (talks to the Worker in /worker)
+   * ------------------------------------------------------------------ */
+
+  const SHARE_URL = ''; // address of the deployed Worker; the Sync box can override it
+  const SHARE_KEY = 'cool-calculator:share'; // kept apart from STORE_KEY so "Reset all" leaves it alone
+
+  const share = { name: '', pass: '', url: '' };
+  try { Object.assign(share, JSON.parse(localStorage.getItem(SHARE_KEY) || '{}')); } catch { /* ignore */ }
+  const shared = { list: [], status: '', error: false, connected: false, fetchedAt: 0 };
+
+  const shareUrl = () => (share.url || SHARE_URL).trim().replace(/\/+$/, '');
+  const shareReady = () => !!(shareUrl() && share.pass);
+  const sameProvince = (a, b) => a.kingdom === b.kingdom && a.name.toLowerCase() === b.name.toLowerCase();
+
+  async function sha256Hex(text) {
+    const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
+    return [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  async function shareApi(path, options = {}) {
+    let res;
+    try {
+      res = await fetch(shareUrl() + path, {
+        ...options,
+        headers: { Authorization: `Bearer ${await sha256Hex(share.pass)}`, ...(options.body ? { 'Content-Type': 'application/json' } : {}) },
+      });
+    } catch {
+      throw new Error('Can’t reach the sync server.');
+    }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error ? `${data.error}.` : `Sync server error (${res.status}).`);
+    return data;
+  }
+
+  function ago(iso) {
+    const mins = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+    if (mins < 1) return 'just now';
+    if (mins < 60) return `${mins}m ago`;
+    if (mins < 60 * 48) return `${Math.round(mins / 60)}h ago`;
+    return `${Math.round(mins / 1440)}d ago`;
+  }
+  const sharedNote = (m) => `${ago(m.savedAt)}${m.savedBy ? ` by ${m.savedBy}` : ''}`;
+
+  function setShareStatus(msg, error = false) {
+    shared.status = msg;
+    shared.error = error;
+    renderShareState();
+  }
+
+  /** Rebuild the "load a shared SOP" menu. Shared names are other people's text, so no innerHTML here. */
+  function renderShareList() {
+    const sel = $('#sharedSelect');
+    const n = shared.list.length;
+    sel.replaceChildren(new Option(!shareReady() ? 'Sharing is off' : n ? `Load a shared SOP (${n})…` : 'Nothing shared yet', ''));
+    const kingdoms = [...new Set(shared.list.map((m) => m.kingdom))].sort((a, b) => a - b);
+    for (const k of kingdoms) {
+      const group = document.createElement('optgroup');
+      group.label = `Kingdom #${k}`;
+      const rows = shared.list.filter((m) => m.kingdom === k).sort((a, b) => a.name.localeCompare(b.name));
+      for (const m of rows) group.append(new Option([m.name, m.race, sharedNote(m)].filter(Boolean).join(' · '), `${m.kingdom}/${encodeURIComponent(m.name)}`));
+      sel.append(group);
+    }
+    renderShareState();
+  }
+
+  function renderShareState() {
+    const ready = shareReady();
+    const info = state.def.info;
+    $('#sharedSelect').disabled = !ready || !shared.list.length;
+    $('#refreshBtn').disabled = !ready;
+    $('#shareBtn').disabled = !ready || !(info?.name && info.number != null && state.def.paste.trim());
+    const msg = shared.status || (ready ? '' : 'Sharing is off. Open Sync at the top and enter the passphrase.');
+    for (const id of ['#shareStatus', '#syncStatus']) {
+      $(id).textContent = id === '#syncStatus' && !shared.status ? (ready ? (shared.connected ? `Connected. ${shared.list.length} shared report${shared.list.length === 1 ? '' : 's'}.` : '') : 'Enter the passphrase to turn sharing on.') : msg;
+      $(id).classList.toggle('warn', shared.error);
+    }
+    $('#syncState').textContent = !ready ? 'off' : shared.connected ? 'on' : shared.error ? 'problem' : '…';
+  }
+
+  async function refreshShared() {
+    shared.connected = false;
+    if (!shareReady()) { shared.list = []; shared.status = ''; shared.error = false; renderShareList(); return; }
+    setShareStatus('Loading shared reports…');
+    try {
+      shared.list = (await shareApi('/sops')).sops || [];
+      shared.connected = true;
+      shared.fetchedAt = Date.now();
+      shared.status = '';
+      shared.error = false;
+    } catch (err) {
+      shared.list = [];
+      shared.status = err.message;
+      shared.error = true;
+    }
+    renderShareList();
+  }
+
+  async function shareSop() {
+    const d = state.def;
+    const info = d.info;
+    if (!info?.name || info.number == null) return;
+    setShareStatus('Sharing…');
+    try {
+      const meta = await shareApi('/sops', {
+        method: 'PUT',
+        body: JSON.stringify({ name: info.name, kingdom: info.number, race: info.race, text: d.paste, savedBy: share.name || state.atk.info?.ruler || '' }),
+      });
+      d.shared = { savedAt: meta.savedAt, savedBy: meta.savedBy };
+      shared.list = [...shared.list.filter((m) => !sameProvince(m, meta)), meta];
+      shared.connected = true;
+      shared.status = `Shared ${meta.name} (#${meta.kingdom}).`;
+      shared.error = false;
+      save();
+      renderShareList();
+      sync();
+    } catch (err) {
+      setShareStatus(err.message, true);
+    }
+  }
+
+  async function loadShared(id) {
+    setShareStatus('Loading…');
+    try {
+      const rec = await shareApi(`/sops/${id}`);
+      const d = state.def;
+      d.paste = rec.text;
+      applyPaste('def');
+      d.shared = { savedAt: rec.savedAt, savedBy: rec.savedBy };
+      state.defTab = 'sop';
+      renderUnits('def');
+      save();
+      shared.status = '';
+      shared.error = false;
+      sync();
+    } catch (err) {
+      setShareStatus(err.message, true);
+    }
+  }
+
+  function initShare() {
+    for (const el of $$('[data-share]')) {
+      const key = el.dataset.share;
+      el.value = share[key] || '';
+      if (key === 'url' && SHARE_URL) el.placeholder = SHARE_URL;
+      el.addEventListener('input', () => {
+        share[key] = el.value.trim();
+        try { localStorage.setItem(SHARE_KEY, JSON.stringify(share)); } catch { /* storage blocked */ }
+      });
+      el.addEventListener('change', refreshShared);
+    }
+    $('#sharedSelect').addEventListener('change', (e) => {
+      const id = e.target.value;
+      e.target.value = '';
+      if (id) loadShared(id);
+    });
+    // Coming back to the tab after a while: pick up anything others have shared since.
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && shareReady() && Date.now() - shared.fetchedAt > 120000) refreshShared();
+    });
+    refreshShared();
+  }
+
+  /* ------------------------------------------------------------------ *
    * Events
    * ------------------------------------------------------------------ */
 
@@ -548,7 +713,7 @@
       setPath(k, readEl(el));
       if (el.dataset.autocheck) setPath(el.dataset.autocheck, true);
       const [side, field] = k.split('.');
-      if (field === 'paste') { applyPaste(side); renderUnits(side); }
+      if (field === 'paste') { if (side === 'def') state.def.shared = null; applyPaste(side); renderUnits(side); }
       else if (field === 'race') { blankUnits(side); renderUnits(side); }
       // Any morale tick box moves morale straight to the new max. Spring is shared, so it moves both sides.
       else if (k === 'spring') { const r = compute(state); state.atk.morale = r.atk.maxMorale; state.def.morale = r.def.maxMorale; }
@@ -570,6 +735,8 @@
       copyText($('#summaryText').textContent).then(() => done('Copied ✓'), () => done('Couldn’t copy'));
       return;
     }
+    if (action === 'refreshShared') { refreshShared(); return; }
+    if (action === 'shareSop') { shareSop(); return; }
     if (action === 'tab') state.defTab = btn.dataset.tab;
     else if (action === 'resetOv') { const [s, key] = btn.dataset.target.split('.'); state[s].ov[key] = null; }
     else if (action === 'maxMorale') state[side].morale = compute(state)[side].maxMorale;
@@ -591,6 +758,7 @@
     renderUnits('atk');
     renderUnits('def');
     sync();
+    initShare();
   }
 
   if (typeof document !== 'undefined') {

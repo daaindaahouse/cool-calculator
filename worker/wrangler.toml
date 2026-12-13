@@ -1,0 +1,11 @@
+name = "tkoc-sync"
+main = "src/index.js"
+compatibility_date = "2025-09-01"
+
+[vars]
+# Pages allowed to call this Worker from a browser.
+ALLOWED_ORIGINS = "https://daaindaahouse.github.io,http://localhost:8321"
+
+[[kv_namespaces]]
+binding = "SOPS"
+id = "REPLACE_WITH_NAMESPACE_ID"

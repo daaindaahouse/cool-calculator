@@ -10,7 +10,18 @@
 
 <header class="top">
   <h1>TKoC Calculator</h1>
-  <button type="button" class="ghost" data-action="resetAll">Reset all</button>
+  <div class="top-tools">
+    <details class="sync-box">
+      <summary class="ghost">Sync: <span id="syncState">off</span></summary>
+      <div class="sync-panel">
+        <label>Your name <input type="text" data-share="name" maxlength="40" placeholder="Shown on reports you share"></label>
+        <label>Passphrase <input type="password" data-share="pass" autocomplete="off"></label>
+        <label>Server address <input type="url" data-share="url" placeholder="https://…"></label>
+        <p class="hint" id="syncStatus"></p>
+      </div>
+    </details>
+    <button type="button" class="ghost" data-action="resetAll">Reset all</button>
+  </div>
 </header>
 
 <section class="verdict" id="verdict" aria-live="polite">
@@ -59,6 +70,12 @@
     </div>
     <div data-panel="sop">
       <textarea data-k="def.paste" rows="5" spellcheck="false" aria-label="Spy on Province" placeholder="Paste a Spy on Province here…"></textarea>
+      <div class="share-row">
+        <select id="sharedSelect" aria-label="Load a shared SOP"></select>
+        <button type="button" class="ghost small" id="refreshBtn" data-action="refreshShared" title="Refresh the shared list" aria-label="Refresh the shared list">⟳</button>
+        <button type="button" class="ghost small" id="shareBtn" data-action="shareSop">Share this SOP</button>
+      </div>
+      <p class="hint" id="shareStatus"></p>
     </div>
     <div data-panel="sob" hidden>
       <textarea data-k="def.sob" rows="5" spellcheck="false" aria-label="Spy on Building" placeholder="Paste a Spy on Building here…"></textarea>
