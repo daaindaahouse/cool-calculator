@@ -8,4 +8,4 @@ ALLOWED_ORIGINS = "https://daaindaahouse.github.io,http://localhost:8321"
 
 [[kv_namespaces]]
 binding = "SOPS"
-id = "REPLACE_WITH_NAMESPACE_ID"
+id = "5e196f6a66c9404ba4e3cd2b23eb781a"

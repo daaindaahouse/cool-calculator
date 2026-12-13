@@ -531,7 +531,7 @@
    * Shared reports (talks to the Worker in /worker)
    * ------------------------------------------------------------------ */
 
-  const SHARE_URL = ''; // address of the deployed Worker; the Sync box can override it
+  const SHARE_URL = 'https://tkoc-sync.daaindaahouse.workers.dev'; // address of the deployed Worker; the Sync box can override it
   const SHARE_KEY = 'cool-calculator:share'; // kept apart from STORE_KEY so "Reset all" leaves it alone
 
   const share = { name: '', pass: '', url: '' };
