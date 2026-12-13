@@ -277,6 +277,21 @@
     </div>
   </section>
 
+  <!-- ============ Discord summary ============ -->
+  <section class="card span2 summary">
+    <div class="card-head">
+      <h2>Discord summary</h2>
+      <div class="summary-tools">
+        <div class="seg" role="radiogroup" aria-label="Summary format">
+          <label><input type="radio" name="summaryFmt" value="compact" data-k="summaryFmt"><span>Compact</span></label>
+          <label><input type="radio" name="summaryFmt" value="table" data-k="summaryFmt"><span>Table</span></label>
+        </div>
+        <button type="button" class="primary" data-action="copySummary">Copy</button>
+      </div>
+    </div>
+    <pre id="summaryText" tabindex="0" aria-label="Summary text to paste into Discord"></pre>
+  </section>
+
 </main>
 
 <script src="app.js"></script>

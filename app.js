@@ -206,6 +206,7 @@
     return {
       spring: false,
       defTab: 'sop',
+      summaryFmt: 'table',
       atk: { ...sideDefaults(), blacksmiths: { on: false, pct: CAPS.blacksmiths }, docks: { on: false, pct: CAPS.docks }, enrage: { on: false, n: 1 }, rufunka: { on: false, n: 1 }, arrk: false },
       def: { ...sideDefaults(), sob: '', som: '', winter: false, walls: { on: false, pct: CAPS.walls }, shield: { on: false, n: 1 }, raistlin: false, sopVar: false },
     };
@@ -412,6 +413,116 @@
     v.classList.toggle('lose', ready && a <= d);
     $('#vHead').textContent = !ready ? 'Waiting for both sides' : (a > d ? '+' : a < d ? '−' : '') + fmtInt(Math.abs(a - d));
     $('#vSub').textContent = ready ? '' : 'Paste your province and a Spy on Province to compare.';
+
+    $('#summaryText').textContent = buildSummary(state, res);
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Discord summary
+   * ------------------------------------------------------------------ */
+
+  const trimNum = (n, dp = 3) => String(Number(Number(n).toFixed(dp)));
+  const mdEscape = (s) => String(s).replace(/([\\*_~`|>])/g, '\\$1');
+
+  function sideName(st, side) {
+    const info = st[side].info;
+    if (info?.name) return info.name + (info.number != null ? ` (#${info.number})` : '');
+    return side === 'atk' ? 'Attacker' : 'Defender';
+  }
+
+  function factorNote(s, f, isAtk) {
+    switch (f.id) {
+      case 'knowledge': return ['', 'LA', 'LA+MW', 'LA+MW+Theo'][Math.min(s.knowledge, isAtk ? 3 : 2)];
+      case 'blacksmiths': case 'docks': case 'walls': return `${f.label} ${trimNum((f.mult - 1) * 100, 1)}%`;
+      case 'enrage': case 'rufunka': case 'shield': return `${f.label} ×${clamp(s[f.id].n, 0, 99)}`;
+      case 'sopVar': return 'SOP ±10%';
+      default: return f.label;
+    }
+  }
+
+  /** Everything one side's summary needs: unit terms, multipliers and totals. */
+  function summarySide(st, res, side) {
+    const s = st[side];
+    const r = res[side];
+    const isAtk = side === 'atk';
+    const terms = [];
+    for (const u of UNITS[s.race] || []) {
+      const us = s.units[u.type] || {};
+      const count = Number(us.count) || 0;
+      if (r.rows[u.type].usable && us.on && count > 0) terms.push({ name: u.name, count, stat: isAtk ? u.atk : u.def });
+    }
+    const mults = [];
+    if (s.ov.bonus != null) mults.push({ note: 'manual bonus', mult: r.bonusUsed, dp: 4 });
+    else for (const f of r.factors) if (f.active) mults.push({ note: factorNote(s, f, isAtk), mult: f.mult, dp: 3 });
+    if (r.moraleMult !== 1) mults.push({ note: `Morale ${trimNum(s.morale, 1)}%`, mult: r.moraleMult, dp: 4 });
+    return { s, r, isAtk, terms, mults, word: isAtk ? 'Attack' : 'Defence', rawManual: s.ov.raw != null, finalManual: s.ov.final != null };
+  }
+
+  function summaryResult(res) {
+    const a = Math.round(res.atk.final);
+    const d = Math.round(res.def.final);
+    if (!(a > 0 && d > 0)) return null;
+    return (a > d ? '+' : a < d ? '−' : '') + fmtInt(Math.abs(a - d));
+  }
+
+  function summaryCompact(st, res) {
+    const lines = [`**${mdEscape(sideName(st, 'atk'))} → ${mdEscape(sideName(st, 'def'))}**`];
+    for (const side of ['atk', 'def']) {
+      const x = summarySide(st, res, side);
+      const units = x.terms.map((t) => `${fmtInt(t.count)} ${t.name}${t.stat !== 1 ? ` ×${t.stat}` : ''}`).join(' + ');
+      const lhs = x.rawManual ? `${fmtInt(x.r.rawUsed)} raw (manual)`
+        : !x.terms.length ? '0 raw'
+        : x.mults.length || x.finalManual ? `(${units}) = ${fmtInt(x.r.raw)} raw` : units;
+      const chain = x.mults.map((m) => ` × ${trimNum(m.mult, m.dp)} (${m.note})`).join('');
+      lines.push(`**${x.word}:** ${lhs}${chain} = **${fmtInt(x.r.final)}**${x.finalManual ? ' (manual)' : ''}`);
+    }
+    const result = summaryResult(res);
+    if (result) lines.push(`**Result: ${result}**`);
+    return lines.join('\n');
+  }
+
+  function summaryTable(st, res) {
+    const blocks = ['atk', 'def'].map((side) => {
+      const x = summarySide(st, res, side);
+      const rows = []; // [label, middle, right]
+      if (x.rawManual) rows.push(['Raw (manual)', '', fmtInt(x.r.rawUsed)]);
+      else {
+        for (const t of x.terms) rows.push([t.name, `${fmtInt(t.count)} ×${t.stat}`, fmtInt(t.count * t.stat)]);
+        rows.push(['Raw', '', fmtInt(x.r.raw)]);
+      }
+      for (const m of x.mults) rows.push([m.note, '', '×' + (m.dp > 3 && trimNum(m.mult, 4).length > m.mult.toFixed(3).length ? m.mult.toFixed(4) : m.mult.toFixed(3))]);
+      rows.push([`${x.word.toUpperCase()} TOTAL${x.finalManual ? ' (manual)' : ''}`, '', fmtInt(x.r.final)]);
+      return { title: `${x.word.toUpperCase()} · ${sideName(st, side)}${x.s.race ? ` · ${x.s.race}` : ''}`, rows };
+    });
+    const result = summaryResult(res);
+    const all = blocks.flatMap((b) => b.rows);
+    const withMid = all.filter((r) => r[1]);
+    const L = Math.max(8, ...withMid.map((r) => r[0].length)) + 1;
+    const M = Math.max(0, ...withMid.map((r) => r[1].length)) + 1;
+    const wide = Math.max(L + M, ...all.filter((r) => !r[1]).map((r) => r[0].length + 1));
+    const R = Math.max(...all.map((r) => r[2].length), (result || '').length) + 1;
+    const line = (r) => (r[1] ? r[0].padEnd(L) + r[1].padStart(M) + ' '.repeat(wide - L - M) : r[0].padEnd(wide)) + r[2].padStart(R);
+    const out = [];
+    for (const b of blocks) out.push(b.title.replace(/`/g, "'"), ...b.rows.map(line), '');
+    if (result) out.push(line(['RESULT', '', result]));
+    else out.pop();
+    return '```\n' + out.join('\n') + '\n```';
+  }
+
+  const buildSummary = (st, res) => (st.summaryFmt === 'table' ? summaryTable : summaryCompact)(st, res);
+
+  function copyText(text) {
+    // Older, selection-based copy: works where the async clipboard API is blocked.
+    const legacy = () => new Promise((resolve, reject) => {
+      const ta = Object.assign(document.createElement('textarea'), { value: text });
+      ta.style.cssText = 'position:fixed;opacity:0';
+      document.body.append(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      ok ? resolve() : reject(new Error('copy failed'));
+    });
+    return navigator.clipboard?.writeText ? navigator.clipboard.writeText(text).catch(legacy) : legacy();
   }
 
   /* ------------------------------------------------------------------ *
@@ -420,7 +531,7 @@
 
   function readEl(el) {
     if (el.type === 'checkbox') return el.checked;
-    if (el.type === 'radio') return Number(el.value);
+    if (el.type === 'radio') return Number.isNaN(Number(el.value)) ? el.value : Number(el.value);
     if ('num' in el.dataset) return parseNum(el.value.replace(/[^\d,]/g, '')) ?? 0;
     if (el.type === 'number') return el.value === '' ? 0 : Number(el.value);
     return el.value;
@@ -454,6 +565,11 @@
     const btn = e.target.closest('[data-action]');
     if (!btn) return;
     const { action, side } = btn.dataset;
+    if (action === 'copySummary') {
+      const done = (msg) => { btn.textContent = msg; setTimeout(() => { btn.textContent = 'Copy'; }, 1500); };
+      copyText($('#summaryText').textContent).then(() => done('Copied ✓'), () => done('Couldn’t copy'));
+      return;
+    }
     if (action === 'tab') state.defTab = btn.dataset.tab;
     else if (action === 'resetOv') { const [s, key] = btn.dataset.target.split('.'); state[s].ov[key] = null; }
     else if (action === 'maxMorale') state[side].morale = compute(state)[side].maxMorale;
@@ -483,5 +599,5 @@
   }
 
   // Handy for poking at from the console.
-  window.CoolCalc = { parseProvince, compute, UNITS, get state() { return state; } };
+  window.CoolCalc = { parseProvince, compute, buildSummary, UNITS, get state() { return state; } };
 })();

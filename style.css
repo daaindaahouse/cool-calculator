@@ -314,7 +314,7 @@ button { cursor: pointer; }
 .seg input { position: absolute; opacity: 0; pointer-events: none; }
 .seg span { display: block; padding: 4px 10px; border-right: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
 .seg label:last-child span { border-right: 0; }
-.seg input:checked + span { color: var(--surface); font-weight: 600; }
+.seg input:checked + span { color: var(--surface); font-weight: 600; background: var(--ink); }
 .atk .seg input:checked + span { background: var(--atk); }
 .def .seg input:checked + span { background: var(--def); }
 .seg input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: -2px; }
@@ -377,6 +377,30 @@ button { cursor: pointer; }
 .ov.is-ov input { background: var(--ov); border-color: var(--ov-line); }
 .eq-cell.final { margin-left: auto; }
 .eq-cell.final input { width: 128px; font-size: 17px; }
+
+/* ---------- Discord summary ---------- */
+
+.summary-tools { display: flex; align-items: center; gap: 10px; }
+.primary {
+  min-width: 96px;
+  padding: 5px 14px;
+  border: 1px solid var(--ink);
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--surface);
+  font-weight: 600;
+}
+.primary:hover { opacity: 0.88; }
+#summaryText {
+  margin: 0;
+  padding: 10px 12px;
+  background: var(--sunken);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font: 12.5px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 
 /* ---------- Narrow screens ---------- */
 
