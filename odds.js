@@ -313,7 +313,14 @@
    * Thievery.class.inc.php thieveryEffect(): succeeds when
    * rand(1..1000) < myTpa * (1 + difficulty/100) / (myTpa + targetTpa) * 1000,
    * each TPA already multiplied by its side's modifiers (Province::getTpa()).
+   * Dividing through by targetTpa, only the ratio of the two modded TPAs matters.
    */
+  function opChance(myTpa, theirTpa, difficulty) {
+    if (!(myTpa + theirTpa > 0)) return 0;
+    const target = myTpa * pct(difficulty) / (myTpa + theirTpa) * ROLL_SIDES;
+    return clamp(Math.ceil(target) - 1, 0, ROLL_SIDES) / ROLL_SIDES;
+  }
+
   function thieveryOdds(t) {
     const offFactors = thieveryOffFactors(t.me);
     const defFactors = thieveryDefFactors(t.them);
@@ -321,19 +328,14 @@
     const def = product(defFactors);
     const myTpa = Math.max(0, num(t.me.tpa)) * off;
     const theirTpa = Math.max(0, num(t.them.tpa)) * def;
-    const chanceOf = (op) => {
-      if (!(myTpa + theirTpa > 0)) return 0;
-      const target = myTpa * pct(op.difficulty) / (myTpa + theirTpa) * ROLL_SIDES;
-      return clamp(Math.ceil(target) - 1, 0, ROLL_SIDES) / ROLL_SIDES;
-    };
-    const ops = OPS.map((op) => ({ ...op, p: chanceOf(op) }));
+    const ops = OPS.map((op) => ({ ...op, p: opChance(myTpa, theirTpa, op.difficulty) }));
     const op = ops.find((o) => o.id === t.op) || ops[0];
     return { off, def, offFactors, defFactors, myTpa, theirTpa, ops, op };
   }
 
   const api = {
     SPELLS, SPELL_BY_ID, OPS, OP_BY_ID, COUNCILORS, SPELL_PCT, MAX_TICKS, CASTER_WPA_WEIGHT,
-    councilorFor, magicOdds, removalOdds, isRemovalSpell, magicWarnings, thieveryOdds,
+    councilorFor, magicOdds, removalOdds, isRemovalSpell, magicWarnings, thieveryOdds, opChance,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.TKoCOdds = api;

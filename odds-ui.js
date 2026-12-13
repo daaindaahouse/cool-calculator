@@ -126,7 +126,8 @@
       wireChart(box);
     }
     svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
-    svg.setAttribute('aria-label', `${cfg.title} against ${cfg.label}. Now ${fmtChance(cur.y)} at ${trim(cur.x)}. Arrow keys read other values, Enter uses one.`);
+    svg.setAttribute('aria-label', `${cfg.title} against ${cfg.label}. Now ${fmtChance(cur.y)} at ${trim(cur.x)}. Arrow keys read other values${cfg.pick ? ', Enter uses one' : ''}.`);
+    svg.classList.toggle('can-pick', !!cfg.pick);
     svg.innerHTML = g;
     box._chart = { ...cfg, sx, sy, w };
     if (box._index != null) showHover(box, Math.min(box._index, pts.length - 1));
@@ -146,7 +147,7 @@
     const tip = box.querySelector('.chart-tip');
     tip.hidden = false;
     tip.querySelector('b').textContent = fmtChance(p.y);
-    tip.querySelector('span').textContent = `${c.label} ${trim(p.x)}`;
+    tip.querySelector('span').textContent = `${c.tipLabel || c.label} ${trim(p.x)}`;
     const scale = box.querySelector('svg').getBoundingClientRect().width / c.w;
     const px = cx * scale;
     const onLeft = px > box.clientWidth - tip.offsetWidth - 20;
@@ -171,7 +172,7 @@
     svg.addEventListener('pointermove', (e) => showHover(box, indexAt(e)));
     svg.addEventListener('pointerleave', () => hideHover(box));
     svg.addEventListener('blur', () => hideHover(box));
-    svg.addEventListener('click', (e) => box._chart.pick(box._chart.pts[indexAt(e)].x));
+    svg.addEventListener('click', (e) => box._chart.pick?.(box._chart.pts[indexAt(e)].x));
     svg.addEventListener('keydown', (e) => {
       const c = box._chart;
       const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
@@ -179,7 +180,7 @@
         const start = box._index ?? c.pts.reduce((best, p, i) => (Math.abs(p.x - c.current.x) < Math.abs(c.pts[best].x - c.current.x) ? i : best), 0);
         showHover(box, Math.min(c.pts.length - 1, Math.max(0, start + step * (e.shiftKey ? 10 : 1))));
         e.preventDefault();
-      } else if (e.key === 'Enter' && box._index != null) c.pick(c.pts[box._index].x);
+      } else if (e.key === 'Enter' && box._index != null) c.pick?.(c.pts[box._index].x);
     });
   }
 
@@ -313,18 +314,14 @@
    * Thievery
    * ------------------------------------------------------------------ */
 
-  const THIEVERY_VARS = [
-    { key: 'them.tpa', label: 'Their TPA', dp: 2, range: perAcreRange('them.tpa') },
-    { key: 'me.tpa', label: 'Your TPA', dp: 2, range: perAcreRange('me.tpa') },
-    { key: 'me.inns', label: 'Your inns %', dp: 1, range: landRange('me.inns') },
-    { key: 'them.inns', label: 'Their inns %', dp: 1, range: landRange('them.inns') },
-  ];
+  // The roll only depends on your modded TPA over theirs, so one curve covers every input.
+  const RATIO_CHART = { min: 4, max: 20, label: 'Your TPA ÷ their TPA, both modded' };
   const signed = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n);
 
   const thieveryPage = {
     id: 'thievery',
     defaults: () => ({
-      op: 'spy-on-province', chartVar: 'them.tpa',
+      op: 'spy-on-province',
       me: { race: '', tpa: 1, inns: 0, espionage: false, silence: { on: false, n: 1 }, councilor: false },
       them: { race: '', tpa: 1, inns: 0, alarm: { on: false, n: 1 }, arcane: { on: false, n: 1 }, councilor: false },
     }),
@@ -366,9 +363,15 @@
         row.querySelector('.meter i').style.width = `${op.p * 100}%`;
       }
 
-      syncChart('thievery', t, THIEVERY_VARS, () => true,
-        (s) => O.thieveryOdds(s).op.p,
-        () => `${r.op.name} chance`);
+      const ratio = r.theirTpa > 0 ? r.myTpa / r.theirTpa : Infinity;
+      const hi = Math.min(RATIO_CHART.max, Math.max(RATIO_CHART.min, Math.ceil(2 * ratio) || 0));
+      const pts = Array.from({ length: CHART.samples }, (_, i) => {
+        const x = hi * i / (CHART.samples - 1);
+        return { x, y: O.opChance(x, 1, r.op.difficulty) };
+      });
+      const title = `${r.op.name} chance`;
+      $('#thieveryChartTitle').textContent = `${title} by TPA ratio`;
+      drawChart($('#thieveryChart'), { lo: 0, hi, pts, label: RATIO_CHART.label, tipLabel: 'Ratio', title, current: { x: ratio, y: r.op.p } });
     },
   };
 

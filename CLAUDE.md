@@ -24,7 +24,6 @@ Add to this table whenever the user introduces a new one.
 | SoM | Spy on Military |
 | WPA | Wizards per acre |
 | TPA | Thieves per acre |
-| KD | Kingdom |
 
 ## Game source
 

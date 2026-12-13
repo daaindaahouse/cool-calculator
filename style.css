@@ -507,7 +507,8 @@ button.op-row[aria-pressed="true"] .meter { background: var(--surface); }
 
 :root { --series: var(--def); }
 .chart { position: relative; }
-.chart svg { display: block; width: 100%; height: auto; cursor: crosshair; touch-action: pan-y; border-radius: 6px; }
+.chart svg { display: block; width: 100%; height: auto; touch-action: pan-y; border-radius: 6px; }
+.chart svg.can-pick { cursor: crosshair; }
 .chart .grid-line, .chart .cross { stroke: var(--line); stroke-width: 1; }
 .chart .cross { stroke: var(--muted); }
 .chart .axis-text { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
