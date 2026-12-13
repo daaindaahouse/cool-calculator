@@ -411,7 +411,7 @@
    * Drain
    * ------------------------------------------------------------------ */
 
-  const strengthOf = (d) => O.spellStrength({ myAcres: d.me.acres, theirAcres: d.them.acres, myWpa: d.me.wpa, theirWpa: d.them.wpa, friendly: false });
+  const strengthOf = (d) => O.spellStrength({ myAcres: d.acres, theirAcres: 1, myWpa: d.wpa, theirWpa: 1, friendly: false });
   const handStrength = (d) => Math.min(1, Math.max(O.STRENGTH_MIN, (Number(d.manual.str) || 0) / 100));
   const strengthUsed = (d) => (d.manual.on ? handStrength(d) : strengthOf(d).strength);
   const rangeText = (r) => (r.lo === r.hi ? `${r.lo}` : `${r.lo}–${r.hi}`);
@@ -423,14 +423,12 @@
     const mag = 10 ** Math.floor(Math.log10(v));
     return Math.ceil(v / mag * 2) / 2 * mag;
   }
-  // Up to double the other side's figure, so equal sizes sit in the middle; further if the input is already past that.
-  const vsRange = (key, other) => (s) => [0, Math.max(2 * (Number(getIn(s, other)) || 0), niceCeil(1.25 * (Number(getIn(s, key)) || 0)))];
-
+  // Strength only depends on the two ratios (Effect.class.inc.php getStrength()), so they are the inputs.
+  // The range runs to at least 2 so that an even match sits in the middle.
+  const ratioRange = (key) => (s) => [0, Math.max(2, niceCeil(1.25 * (Number(s[key]) || 0)))];
   const STRENGTH_VARS = [
-    { key: 'them.acres', label: 'Their acres', dp: 0, range: vsRange('them.acres', 'me.acres') },
-    { key: 'me.acres', label: 'Your acres', dp: 0, range: vsRange('me.acres', 'them.acres') },
-    { key: 'them.wpa', label: 'Their WPA', dp: 2, range: vsRange('them.wpa', 'me.wpa') },
-    { key: 'me.wpa', label: 'Your WPA', dp: 2, range: vsRange('me.wpa', 'them.wpa') },
+    { key: 'acres', label: 'Acres, yours ÷ theirs', dp: 2, range: ratioRange('acres') },
+    { key: 'wpa', label: 'WPA, yours ÷ theirs', dp: 2, range: ratioRange('wpa') },
   ];
 
   /** Drain a tick across one input: what can roll after rounding, against the exact 1% and 7% lines. */
@@ -453,7 +451,7 @@
       current: { x: cfg.x, y: cur.hi, label: rangeText(cur) },
       tip: (i) => {
         const r = rows[i];
-        return { b: `${rangeText(r)} mana, avg ${trim(r.avg, 1)}`, s: `${cfg.tipLabel(r.x)} · ${trim(r.exactLo, 2)}–${trim(r.exactHi, 2)} before rounding` };
+        return { b: `${rangeText(r)} mana, avg ${trim(r.avg, 1)}`, s: `${cfg.tipLabel(r.x)} · exact ${trim(r.exactLo, 2)}–${trim(r.exactHi, 2)}` };
       },
       pick: cfg.pick,
     });
@@ -466,9 +464,7 @@
   const drainPage = {
     id: 'drain',
     defaults: () => ({
-      mana: 100, chartVar: 'them.acres',
-      me: { acres: 1000, wpa: 1 },
-      them: { acres: 1000, wpa: 1 },
+      mana: 100, chartVar: 'acres', acres: 1, wpa: 1,
       manual: { on: false, str: 90 },
     }),
 
@@ -494,20 +490,19 @@
         : !Number.isFinite(calc.wpaRatio) ? 'they have no wizards'
         : calc.wpaRatio >= 1 ? `yours ≥ theirs, ${trim(calc.wpaRatio, 3)}` : `yours ÷ theirs ${trim(calc.wpaRatio, 3)}`;
       $('#drStrCalc').textContent = fmtStrength(calc.strength);
-      $('#drStrCard').classList.toggle('is-unused', !!d.manual.on);
-      $('#drStrNote').textContent = d.manual.on ? `Not used: strength is set by hand to ${fmtStrength(s)}.` : '';
+      for (const el of $$('#drStrCard [data-calc], #drStrEq')) el.classList.toggle('is-dim', !!d.manual.on);
 
       // Drain by target mana: mana is a whole number in the game.
-      $('#drManaTitle').textContent = `Drain a tick by target mana, at ${fmtStrength(s)} strength`;
+      $('#drManaAt').textContent = `at ${fmtStrength(s)} strength`;
       drawDrain($('#drainManaChart'), Array.from({ length: 111 }, (_, i) => i), (x) => [x, s], {
-        x: mana, label: 'Target mana', tipLabel: (x) => `${trim(x, 0)} mana`,
+        x: mana, label: 'Target mana', tipLabel: (x) => `at ${trim(x, 0)} mana`,
         pick: pickAndSync((x) => app.setPath('drain.mana', Math.round(x))),
       });
 
       // Drain by strength, sampled finely so every rounding step shows.
-      $('#drStrTitle').textContent = `Drain a tick by strength, at ${trim(mana, 0)} target mana`;
+      $('#drStrAt').textContent = `at ${trim(mana, 0)} target mana`;
       drawDrain($('#drainStrChart'), Array.from({ length: 1001 }, (_, i) => i / 10), (x) => [mana, x / 100], {
-        x: s * 100, label: 'Strength %', tipLabel: (x) => `${trim(x, 1)}% strength`,
+        x: s * 100, label: 'Strength %', tipLabel: (x) => `at ${trim(x, 1)}%`,
         pick: pickAndSync((x) => { app.setPath('drain.manual.on', true); app.setPath('drain.manual.str', Number(x.toFixed(1))); }),
       });
 
