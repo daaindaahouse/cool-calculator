@@ -199,11 +199,18 @@
 
   const STORE_KEY = 'cool-calculator:v1';
 
+  // Other tabs (see odds-ui.js) register themselves here before this file runs.
+  // Each one keeps its saved state under state[page.id].
+  const PAGES = (typeof window !== 'undefined' && window.TKoCPages) || [];
+  const PAGE_IDS = ['attack', ...PAGES.map((p) => p.id)];
+
   function sideDefaults() {
     return { paste: '', race: '', info: null, units: {}, morale: 100, moraleCouncilor: false, knowledge: 0, ov: { raw: null, bonus: null, final: null } };
   }
   function defaults() {
     return {
+      page: 'attack',
+      ...Object.fromEntries(PAGES.map((p) => [p.id, p.defaults()])),
       spring: false,
       defTab: 'sop',
       summaryFmt: 'table',
@@ -340,6 +347,11 @@
     const res = compute(state);
     const active = document.activeElement;
 
+    // Page tabs
+    if (!PAGE_IDS.includes(state.page)) state.page = 'attack';
+    for (const btn of $$('[data-page]')) btn.setAttribute('aria-selected', btn.dataset.page === state.page);
+    for (const panel of $$('[data-page-panel]')) panel.hidden = panel.dataset.pagePanel !== state.page;
+
     // Race-dependent rows
     for (const side of ['atk', 'def']) {
       const s = state[side];
@@ -417,6 +429,7 @@
 
     $('#summaryText').textContent = buildSummary(state, res);
     renderShareState();
+    for (const p of PAGES) p.sync(state);
   }
 
   /* ------------------------------------------------------------------ *
@@ -713,7 +726,8 @@
       setPath(k, readEl(el));
       if (el.dataset.autocheck) setPath(el.dataset.autocheck, true);
       const [side, field] = k.split('.');
-      if (field === 'paste') { if (side === 'def') state.def.shared = null; applyPaste(side); renderUnits(side); }
+      if (side !== 'atk' && side !== 'def') { /* another tab's field: nothing extra to do */ }
+      else if (field === 'paste') { if (side === 'def') state.def.shared = null; applyPaste(side); renderUnits(side); }
       else if (field === 'race') { blankUnits(side); renderUnits(side); }
       // Any morale tick box moves morale straight to the new max. Spring is shared, so it moves both sides.
       else if (k === 'spring') { const r = compute(state); state.atk.morale = r.atk.maxMorale; state.def.morale = r.def.maxMorale; }
@@ -738,15 +752,17 @@
     if (action === 'refreshShared') { refreshShared(); return; }
     if (action === 'shareSop') { shareSop(); return; }
     if (action === 'tab') state.defTab = btn.dataset.tab;
+    else if (action === 'page') { state.page = btn.dataset.page; history.replaceState(null, '', '#' + state.page); }
+    else if (action === 'resetPage') state[btn.dataset.page] = defaults()[btn.dataset.page];
     else if (action === 'resetOv') { const [s, key] = btn.dataset.target.split('.'); state[s].ov[key] = null; }
     else if (action === 'maxMorale') state[side].morale = compute(state)[side].maxMorale;
     else if (action === 'clearSide') { state[side] = defaults()[side]; renderUnits(side); }
     else if (action === 'resetAll') {
-      if (!confirm('Clear everything, including both pastes and all saved settings?')) return;
-      state = defaults();
+      if (!confirm('Clear everything on every tab, including both pastes and all saved settings?')) return;
+      state = { ...defaults(), page: state.page };
       renderUnits('atk');
       renderUnits('def');
-    } else return;
+    } else if (!PAGES.some((p) => p.action?.(action, btn, state))) return;
     save();
     sync();
   });
@@ -755,6 +771,11 @@
     for (const sel of $$('select[data-races]')) {
       sel.innerHTML = '<option value="">Race…</option>' + RACES.map((r) => `<option>${r}</option>`).join('');
     }
+    const fromHash = () => { const h = location.hash.slice(1); if (PAGE_IDS.includes(h)) state.page = h; };
+    fromHash();
+    window.addEventListener('hashchange', () => { fromHash(); save(); sync(); });
+    const api = { get state() { return state; }, getPath, setPath, save, sync };
+    for (const p of PAGES) p.init(api);
     renderUnits('atk');
     renderUnits('def');
     sync();

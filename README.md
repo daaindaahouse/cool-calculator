@@ -1,13 +1,22 @@
 # cool-calculator
 
-A small static page that compares your attack against a spied province's defence.
+A small static site of calculators for The Kingdoms of Chaos, one per tab:
 
-Paste your own province page and a "Spy on Province" result, tick the units and
-bonuses that apply, and it shows raw values, bonus multipliers, morale and the
-final attack and defence. Everything is kept in the browser's local storage.
+- **Attack calculator**: paste your own province page and a "Spy on Province"
+  result, tick the units and bonuses that apply, and it shows raw values, bonus
+  multipliers, morale and the final attack and defence.
+- **Magic calculator**: pick a spell, set WPA, mana and modifiers for both
+  sides, and it shows the exact chance the cast succeeds, check by check. Dispel
+  and Cleanse also show the chance a spell is removed.
+- **Thievery calculator**: set TPA and modifiers for both sides and it shows the
+  exact success chance of every operation.
 
-No build step: `index.html`, `style.css` and `app.js` are served as they are.
-Unit stats and bonus figures live in the constants at the top of `app.js`.
+The Magic and Thievery tabs can chart the chance against any one input.
+Everything is kept in the browser's local storage.
+
+No build step: `index.html`, `style.css` and the `.js` files are served as they
+are. Unit stats and bonus figures live in the constants at the top of `app.js`;
+spell, operation and modifier figures at the top of `odds.js`.
 
 ## Sharing SOPs
 

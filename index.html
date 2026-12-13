@@ -24,6 +24,13 @@
   </div>
 </header>
 
+<nav class="pages" role="tablist" aria-label="Calculators">
+  <button type="button" role="tab" data-action="page" data-page="attack">Attack calculator</button>
+  <button type="button" role="tab" data-action="page" data-page="magic">Magic calculator</button>
+  <button type="button" role="tab" data-action="page" data-page="thievery">Thievery calculator</button>
+</nav>
+
+<div data-page-panel="attack">
 <section class="verdict" id="verdict" aria-live="polite">
   <div class="v-side atk">
     <span class="v-label">Your attack</span>
@@ -310,7 +317,291 @@
   </section>
 
 </main>
+</div>
 
+<!-- ======================= Magic ======================= -->
+<div data-page-panel="magic" hidden>
+<section class="verdict odds" aria-live="polite">
+  <div class="v-side atk">
+    <span class="v-label">Your WPA, modded</span>
+    <span class="v-num" id="mgYou">0</span>
+  </div>
+  <div class="v-mid">
+    <strong id="mgPct">0%</strong>
+    <span id="mgSub"></span>
+  </div>
+  <div class="v-side def">
+    <span class="v-label">Their WPA, modded</span>
+    <span class="v-num" id="mgThem">0</span>
+  </div>
+</section>
+
+<div class="grid">
+
+  <section class="card span2">
+    <div class="card-head">
+      <h2>Spell</h2>
+      <button type="button" class="ghost small" data-action="resetPage" data-page="magic">Reset</button>
+    </div>
+    <div class="fields">
+      <label class="field">Spell <select id="mgSpell" data-k="magic.spell"></select></label>
+      <label class="field" id="mgTicksField">Duration <span class="unit-input"><input type="number" data-k="magic.ticks" min="1" max="24" step="1"><i>ticks</i></span></label>
+      <label class="field">Wizards sent <span class="unit-input"><input type="number" data-k="magic.sentPct" min="0" max="1000" step="5"><i>% of recommended</i></span></label>
+    </div>
+    <p class="info" id="mgSpellInfo"></p>
+    <p class="hint warn" id="mgWarn"></p>
+  </section>
+
+  <section class="card atk">
+    <div class="card-head"><h2><span class="role">Caster</span> You</h2></div>
+    <div class="fields">
+      <label class="field">Race <select data-k="magic.me.race" data-races></select></label>
+      <label class="field">WPA <span class="unit-input"><input type="number" data-k="magic.me.wpa" min="0" step="0.05"></span></label>
+      <label class="field">Mana <span class="unit-input"><input type="number" data-k="magic.me.mana" min="0" max="110" step="1"><i>%</i></span></label>
+    </div>
+
+    <h3>Magic chance</h3>
+    <div class="row static">
+      <span id="mgMeRaceLabel">No race selected</span>
+      <output data-of="magic.me.race">—</output>
+    </div>
+    <div class="row">
+      <span class="lbl">Wizard towers</span>
+      <span class="unit-input"><input type="number" data-k="magic.me.towers" min="0" max="100" step="0.1" aria-label="Your wizard towers percent"><i>%</i></span>
+      <output data-of="magic.me.building">—</output>
+    </div>
+    <div class="row" id="mgMeCouncilorRow">
+      <label class="check"><input type="checkbox" data-k="magic.me.councilor"><span id="mgMeCouncilorName"></span></label>
+      <small>+10%</small>
+      <output data-of="magic.me.councilor">—</output>
+    </div>
+
+    <div class="total">
+      <span>Magic chance</span>
+      <output id="mgMeTotal">+0.0%</output>
+      <p id="mgMeList"></p>
+    </div>
+  </section>
+
+  <section class="card def" id="mgThemCard">
+    <div class="card-head"><h2><span class="role">Target</span> Them</h2></div>
+    <div class="fields">
+      <label class="field">Race <select data-k="magic.them.race" data-races></select></label>
+      <label class="field">WPA <span class="unit-input"><input type="number" data-k="magic.them.wpa" min="0" step="0.05"></span></label>
+    </div>
+
+    <h3>Magic protection</h3>
+    <div class="row static">
+      <span id="mgThemRaceLabel">No race selected</span>
+      <output data-of="magic.them.race">—</output>
+    </div>
+    <div class="row">
+      <span class="lbl">Wizard towers</span>
+      <span class="unit-input"><input type="number" data-k="magic.them.towers" min="0" max="100" step="0.1" aria-label="Their wizard towers percent"><i>%</i></span>
+      <output data-of="magic.them.building">—</output>
+    </div>
+    <div class="row">
+      <label class="check"><input type="checkbox" data-k="magic.them.shield.on"><span>Magic shield</span></label>
+      <span class="unit-input"><i>×</i><input type="number" data-k="magic.them.shield.n" data-autocheck="magic.them.shield.on" min="0" max="99" step="1" aria-label="Magic shield count"></span>
+      <small>25% each</small>
+      <output data-of="magic.them.shield">—</output>
+    </div>
+    <div class="row">
+      <label class="check"><input type="checkbox" data-k="magic.them.arcane.on"><span>Arcane shield</span></label>
+      <span class="unit-input"><i>×</i><input type="number" data-k="magic.them.arcane.n" data-autocheck="magic.them.arcane.on" min="0" max="99" step="1" aria-label="Arcane shield count"></span>
+      <small>15% each</small>
+      <output data-of="magic.them.arcane">—</output>
+    </div>
+    <div class="row">
+      <label class="check"><input type="checkbox" data-k="magic.them.reduce.on"><span>Reduce magic prot.</span></label>
+      <span class="unit-input"><i>×</i><input type="number" data-k="magic.them.reduce.n" data-autocheck="magic.them.reduce.on" min="0" max="99" step="1" aria-label="Reduce magic protection count"></span>
+      <span class="unit-input"><i>at</i><input type="number" data-k="magic.them.reduce.str" data-autocheck="magic.them.reduce.on" min="0" max="100" step="1" aria-label="Reduce magic protection strength"><i>% str</i></span>
+      <output data-of="magic.them.reduce">—</output>
+    </div>
+    <div class="row" id="mgThemCouncilorRow">
+      <label class="check"><input type="checkbox" data-k="magic.them.councilor"><span id="mgThemCouncilorName"></span></label>
+      <small>+10%</small>
+      <output data-of="magic.them.councilor">—</output>
+    </div>
+
+    <div class="total">
+      <span>Magic protection</span>
+      <output id="mgThemTotal">+0.0%</output>
+      <p id="mgThemList"></p>
+    </div>
+    <p class="hint" id="mgThemNote"></p>
+  </section>
+
+  <section class="card span2">
+    <div class="card-head"><h2>Checks</h2></div>
+    <div class="eq plain">
+      <span class="eq-cell" id="mgChkMana">Mana <output></output><small></small></span>
+      <span class="op">×</span>
+      <span class="eq-cell" id="mgChkDays">Duration <output></output><small></small></span>
+      <span class="op">×</span>
+      <span class="eq-cell" id="mgChkWpa">WPA <output></output><small></small></span>
+      <span class="op">×</span>
+      <span class="eq-cell" id="mgChkWizards">Wizards sent <output></output><small></small></span>
+      <span class="op">=</span>
+      <span class="eq-cell final" id="mgChkCast">Cast succeeds <output></output><small></small></span>
+    </div>
+  </section>
+
+  <section class="card span2" id="mgRemovalCard">
+    <div class="card-head">
+      <h2 id="mgRemovalTitle">Removal</h2>
+      <label class="check" id="mgSelfRow"><input type="checkbox" data-k="magic.dispel.self"><span>On yourself</span></label>
+    </div>
+    <div class="fields">
+      <label class="field">Wizards sent <span class="unit-input"><input class="wide" type="number" data-k="magic.dispel.sent" min="0" step="1"></span></label>
+      <label class="field" data-dispel-other>Your strength <span class="unit-input"><input type="number" data-k="magic.dispel.str" min="0" max="100" step="1"><i>%</i></span></label>
+      <label class="field" data-dispel-other data-cleanse>Wizards on their spell <span class="unit-input"><input class="wide" type="number" data-k="magic.dispel.rowWiz" min="1" step="1"></span></label>
+      <label class="field" data-dispel-other>Its strength <span class="unit-input"><input type="number" data-k="magic.dispel.rowStr" min="0" max="100" step="1"><i>%</i></span></label>
+    </div>
+    <div class="eq plain">
+      <span class="eq-cell">Cast succeeds <output id="mgRemCast"></output></span>
+      <span class="op">×</span>
+      <span class="eq-cell">Spell removed <output id="mgRemP"></output></span>
+      <span class="op">=</span>
+      <span class="eq-cell final">Overall <output id="mgRemTotal"></output></span>
+    </div>
+    <p class="hint" id="mgRemovalNote"></p>
+  </section>
+
+  <section class="card span2">
+    <div class="card-head">
+      <h2><label for="magicChartVar" id="magicChartTitle">Success chance by</label> <select id="magicChartVar" data-k="magic.chartVar"></select></h2>
+      <p class="hint">Click the chart to use that value.</p>
+    </div>
+    <div class="chart" id="magicChart"></div>
+  </section>
+
+</div>
+</div>
+
+<!-- ======================= Thievery ======================= -->
+<div data-page-panel="thievery" hidden>
+<section class="verdict odds" aria-live="polite">
+  <div class="v-side atk">
+    <span class="v-label">Your TPA, modded</span>
+    <span class="v-num" id="thYou">0</span>
+  </div>
+  <div class="v-mid">
+    <strong id="thPct">0%</strong>
+    <span id="thSub"></span>
+  </div>
+  <div class="v-side def">
+    <span class="v-label">Their TPA, modded</span>
+    <span class="v-num" id="thThem">0</span>
+  </div>
+</section>
+
+<div class="grid">
+
+  <section class="card atk">
+    <div class="card-head">
+      <h2><span class="role">Thief</span> You</h2>
+      <button type="button" class="ghost small" data-action="resetPage" data-page="thievery">Reset</button>
+    </div>
+    <div class="fields">
+      <label class="field">Race <select data-k="thievery.me.race" data-races></select></label>
+      <label class="field">TPA <span class="unit-input"><input type="number" data-k="thievery.me.tpa" min="0" step="0.05"></span></label>
+    </div>
+
+    <h3>Thievery offence</h3>
+    <div class="row static">
+      <span id="thMeRaceLabel">No race selected</span>
+      <output data-of="thievery.me.race">—</output>
+    </div>
+    <div class="row">
+      <span class="lbl">Inns</span>
+      <span class="unit-input"><input type="number" data-k="thievery.me.inns" min="0" max="100" step="0.1" aria-label="Your inns percent"><i>%</i></span>
+      <output data-of="thievery.me.building">—</output>
+    </div>
+    <div class="row">
+      <label class="check"><input type="checkbox" data-k="thievery.me.espionage"><span>Espionage</span></label>
+      <small>+25%</small>
+      <output data-of="thievery.me.espionage">—</output>
+    </div>
+    <div class="row">
+      <label class="check"><input type="checkbox" data-k="thievery.me.silence.on"><span>Silence</span></label>
+      <span class="unit-input"><i>×</i><input type="number" data-k="thievery.me.silence.n" data-autocheck="thievery.me.silence.on" min="0" max="99" step="1" aria-label="Silence count"></span>
+      <small>20% each</small>
+      <output data-of="thievery.me.silence">—</output>
+    </div>
+    <div class="row" id="thMeCouncilorRow">
+      <label class="check"><input type="checkbox" data-k="thievery.me.councilor"><span id="thMeCouncilorName"></span></label>
+      <small>+25%</small>
+      <output data-of="thievery.me.councilor">—</output>
+    </div>
+
+    <div class="total">
+      <span>Thievery offence</span>
+      <output id="thMeTotal">+0.0%</output>
+      <p id="thMeList"></p>
+    </div>
+  </section>
+
+  <section class="card def">
+    <div class="card-head"><h2><span class="role">Target</span> Them</h2></div>
+    <div class="fields">
+      <label class="field">Race <select data-k="thievery.them.race" data-races></select></label>
+      <label class="field">TPA <span class="unit-input"><input type="number" data-k="thievery.them.tpa" min="0" step="0.05"></span></label>
+    </div>
+
+    <h3>Thievery defence</h3>
+    <div class="row static">
+      <span id="thThemRaceLabel">No race selected</span>
+      <output data-of="thievery.them.race">—</output>
+    </div>
+    <div class="row">
+      <span class="lbl">Inns</span>
+      <span class="unit-input"><input type="number" data-k="thievery.them.inns" min="0" max="100" step="0.1" aria-label="Their inns percent"><i>%</i></span>
+      <output data-of="thievery.them.building">—</output>
+    </div>
+    <div class="row">
+      <label class="check"><input type="checkbox" data-k="thievery.them.alarm.on"><span>Alarm</span></label>
+      <span class="unit-input"><i>×</i><input type="number" data-k="thievery.them.alarm.n" data-autocheck="thievery.them.alarm.on" min="0" max="99" step="1" aria-label="Alarm count"></span>
+      <small>20% each</small>
+      <output data-of="thievery.them.alarm">—</output>
+    </div>
+    <div class="row">
+      <label class="check"><input type="checkbox" data-k="thievery.them.arcane.on"><span>Arcane shield</span></label>
+      <span class="unit-input"><i>×</i><input type="number" data-k="thievery.them.arcane.n" data-autocheck="thievery.them.arcane.on" min="0" max="99" step="1" aria-label="Arcane shield count"></span>
+      <small>15% each</small>
+      <output data-of="thievery.them.arcane">—</output>
+    </div>
+    <div class="row" id="thThemCouncilorRow">
+      <label class="check"><input type="checkbox" data-k="thievery.them.councilor"><span id="thThemCouncilorName"></span></label>
+      <small>+10%</small>
+      <output data-of="thievery.them.councilor">—</output>
+    </div>
+
+    <div class="total">
+      <span>Thievery defence</span>
+      <output id="thThemTotal">+0.0%</output>
+      <p id="thThemList"></p>
+    </div>
+  </section>
+
+  <section class="card span2">
+    <div class="card-head"><h2>Operations</h2></div>
+    <div class="ops" id="thOps"></div>
+  </section>
+
+  <section class="card span2">
+    <div class="card-head">
+      <h2><label for="thieveryChartVar" id="thieveryChartTitle">Success chance by</label> <select id="thieveryChartVar" data-k="thievery.chartVar"></select></h2>
+      <p class="hint">Click the chart to use that value.</p>
+    </div>
+    <div class="chart" id="thieveryChart"></div>
+  </section>
+
+</div>
+</div>
+
+<script src="odds.js"></script>
+<script src="odds-ui.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
