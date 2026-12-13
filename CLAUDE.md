@@ -1,0 +1,44 @@
+# TKoC Calculator
+
+Static site of calculators for The Kingdoms of Chaos (TKoC). No build step:
+`index.html`, `style.css` and the `.js` files are served as they are.
+
+## Audience
+
+The people using this site are experienced players. Do not explain what a game
+term means in the UI: no glossaries, no "what is WPA" hints, no tooltips that
+define a spell, op, unit or building. Labels can be short and use the
+abbreviations below. Hints are for how the *page* behaves (for example "type
+over a boxed number to use your own figure"), or for a place where the game's
+code does something a player would not expect.
+
+## Abbreviations
+
+Add to this table whenever the user introduces a new one.
+
+| Abbreviation | Meaning |
+|---|---|
+| TKoC | The Kingdoms of Chaos |
+| SoP | Spy on Province |
+| SoB | Spy on Buildings |
+| SoM | Spy on Military |
+| WPA | Wizards per acre |
+| TPA | Thieves per acre |
+| KD | Kingdom |
+
+## Game source
+
+`game_source_code/` (git-ignored) holds the game's PHP source and
+`CODE_INDEX.md`, a map of where each mechanic lives. The source is AGPL-3:
+re-derive formulas and numbers from it, never paste or translate its code into
+this repo. When a formula in the site comes from the source, say which file and
+function in a comment so it can be re-checked.
+
+## Layout
+
+- `app.js`: page shell (tabs, saved state, input binding) and the Attack calculator.
+- `odds.js`: magic and thievery success maths, no DOM. Runs in Node for checks.
+- `odds-ui.js`: the Magic and Thievery tabs and their chart.
+- `worker/`: Cloudflare Worker that stores shared SoPs.
+
+Game numbers live in constants at the top of `app.js` and `odds.js`.
