@@ -112,6 +112,79 @@
   const OP_BY_ID = Object.fromEntries(OPS.map((o) => [o.id, o]));
   const ROLL_SIDES = 1000; // Thievery.class.inc.php thieveryEffect()
 
+  // Province.class.inc.php sizeModifier(): smaller acres / larger acres. Above the
+  // threshold there is no penalty, otherwise the ratio plus a flat bonus.
+  const SIZE_MOD_FULL_ABOVE = 0.75;
+  const SIZE_MOD_ADD = 0.15;
+  // thievery/AssasinateMilitary.class.inc.php ($killRate): share of soldiers, off and def
+  // killed. thieveryEffect() multiplies it by the acres ratio and then by sizeModifier().
+  const ASSASSINATE_RATE = 0.008;
+
+  /* Details tab. What each op and spell does when it works, in the words shown on the page.
+   * Sources: thieveryEffect() in thievery/<Op>.class.inc.php, spellEffect() and the add...()
+   * getters in magic/<Spell>Spell.class.inc.php, and the Part 5 tables of CODE_INDEX.md. */
+
+  // Name | Smart Thieves count ($optimalThieves, blank = none) | effect | scales with
+  const OP_DETAIL_TABLE = `
+    Spy on Province|2000|Province sheet, unit counts ±5%. Wizards and thieves hidden|
+    Spy on Military|1000|Units out, ±5%|
+    Spy on Buildings|1000|Buildings. The top 49 thief ranks also see buildings in progress|
+    Spy on Sciences|1000|Science list|
+    Investigate|1000|Mana, influence and morale, each ±5%|
+    Spy on Kingdom|1000|Target kingdom's news|
+    Rob Supplies||1.5% gold, 2% food, 2% metal, each capped at your thieves × 17 × size|Size, on the cap only
+    Infiltrate|4000|−22% of current mana and influence|Size
+    Screen|4000|Wizards + thieves, and all other units, each ±10%|
+    Poison Water||Kills 4% of peasants|
+    Sabotage Army||Military gold upkeep ×3 for 1–7 ticks. One at a time per target|
+    Riots||Nothing: the income cut never applies. Lasts 1–7 ticks|
+    Assassinate Military||Kills 0.8% of soldiers, off and def, 0.4% of elites, 1.6% of thieves and wizards, each ±10%|Acres ratio × size
+    Assassinate Council||Removes the target's councilor. The target is told who did it|
+  `;
+  for (const row of OP_DETAIL_TABLE.trim().split('\n')) {
+    const [name, smart, effect, scales] = row.trim().split('|');
+    Object.assign(OP_BY_ID[slug(name)], { smart: +smart || null, effect, scales });
+  }
+
+  // Name | wizards per target acre | max stack (blank = no limit) | effect | scales with
+  const SPELL_DETAIL_TABLE = `
+    Earthquake|3||Destroys 5–8% of acres with their buildings. Kills 3–10% of peasants and 1–3% of each unit at home|Str. Size on acres and units
+    Bug infestation|2||5–20% of each building type back to in progress for 10–20 ticks|Str
+    Rain|1.75||−5 to −15 morale|Str
+    Holy|0.75||Undead targets only. Destroys Crypts on 1–5% of acres. Kills 0.5–1% of peasants and of each unit at home|Str. Size on units
+    Fear|1||−8 to −15 morale, and the caster gains the same|Str
+    Soul harvest|3||Kills 1.5–3% of peasants and of each unit at home (elites half). The caster gets 90% of them|Str. Size on units
+    Apocalypse|10||1–3 of: 7.5–15% of acres; 7.5–15% of peasants and units; −90% gold and −25% food. 1 in 5 casts backfire on the caster and their kingdom|Str, except the gold and food loss
+    Rotten land|0.75||−7.5% gold and metal, −10% food and peasant growth|Str
+    Reduce magic protection|1.75||−25% magic protection|Str
+    Slow|2||+10% attack time|Str
+    Vermin plague|0.2||−15% food|Str
+    Drain|0.75||Moves 1–7% of the target's mana to the caster each tick|Str
+    Doom|3||Each tick kills 0.5–1.5% of peasants and of each unit at home|Str. Size on units
+    Dispel|1||Removes a spell|
+    Cleanse|1||A chance to remove each spell on the target, friendly ones included|
+    Fireworks|1||+5 to +15 morale|Str
+    Mana transfer|2||Takes 50 mana from the caster, 70–99% of it arrives|
+    Magic shield|1.5||+25% magic protection|Str
+    Physical shield|1.5|10|+10% def|Str
+    Arcane Shield|2.5|10|+8% def, +15% magic protection, +15% thievery def|Str
+    Enchanted Land|0.44||+5% gold, +9% metal, +7% food, +6% peasant growth|Str
+    Alarm|1||+20% thievery def|Str
+    Silence|1||+20% thievery off|Str
+    Haste|2||−15% attack time|Str
+    Battle frenzy|2|2|+5% attack|Str
+    Enrage|2|10|+7.5% attack|Str
+    Resource Teleportation|0.7|1|−70% aid loss|Str
+    Growth|1||+5 to 10 acres, whatever the str|
+    Resurrect|1.25||Each tick revives 2.5–20% of the dead pool, per unit type|Str
+    Rufunka|3.5|1|+25% attack|Str
+    Battle Fury|2|1|+12% attack|Str
+  `;
+  for (const row of SPELL_DETAIL_TABLE.trim().split('\n')) {
+    const [name, wiz, stack, effect, scales] = row.trim().split('|');
+    Object.assign(SPELL_BY_ID[slug(name)], { wiz: +wiz, stack: +stack || null, effect, scales });
+  }
+
   // Effect.class.inc.php getStrength(): the result is held to this range.
   const STRENGTH_MIN = 0.0001;
   const STRENGTH_MAX = 1;
@@ -309,6 +382,19 @@
     return { size, sizeRatio: ratio, wpa, wpaRatio: theirWpa ? myWpa / theirWpa : Infinity, strength: clamp(Number.isNaN(raw) ? 0 : raw, STRENGTH_MIN, STRENGTH_MAX) };
   }
 
+  /** Province.class.inc.php sizeModifier(). `ratio` is one side's acres over the other's, either way up. */
+  function sizeModifier(ratio) {
+    const r = Math.max(0, num(ratio));
+    const mod = r > 1 ? 1 / r : r;
+    return mod > SIZE_MOD_FULL_ABOVE ? 1 : mod + SIZE_MOD_ADD;
+  }
+
+  /** Assassinate Military's kill rate for soldiers, off and def, before its ±10% roll. */
+  function assassinateRate(ratio) {
+    const r = Math.max(0, num(ratio));
+    return ASSASSINATE_RATE * (r > 1 ? 1 / r : r) * sizeModifier(r);
+  }
+
   /**
    * Mana Drain moves each tick. magic/DrainSpell.class.inc.php spellEffect():
    * mt_rand(round(mana * s * 1%), round(mana * s * 7%)), every whole number equally likely.
@@ -380,6 +466,7 @@
     SPELLS, SPELL_BY_ID, OPS, OP_BY_ID, COUNCILORS, SPELL_PCT, MAX_TICKS, CASTER_WPA_WEIGHT,
     councilorFor, magicOdds, removalOdds, isRemovalSpell, magicWarnings, thieveryOdds, opChance,
     spellStrength, drainRange, STRENGTH_MIN, DRAIN_MIN_PCT, DRAIN_MAX_PCT,
+    sizeModifier, assassinateRate, MIN_MANA_COST, SIZE_MOD_FULL_ABOVE,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.TKoCOdds = api;

@@ -1,4 +1,4 @@
-/* The Magic and Thievery tabs. Maths lives in odds.js; saved state, input binding and
+/* The Magic, Thievery, Drain and Details tabs. Maths lives in odds.js; saved state, input binding and
  * tab switching live in app.js, which calls init/sync/action on each page below. */
 (() => {
   'use strict';
@@ -510,11 +510,87 @@
     },
   };
 
-  for (const page of [magicPage, thieveryPage, drainPage]) {
+  /* ------------------------------------------------------------------ *
+   * Details
+   * ------------------------------------------------------------------ */
+
+  const fmtCount = (n) => (n ? n.toLocaleString('en-US') : '—');
+  const fmtDifficulty = (d) => (d > 0 ? '+' : d < 0 ? '−' : '') + Math.abs(d);
+
+  /** Fill a table from column definitions: [heading, cell text for a row, 'num' for right-aligned]. */
+  function fillTable(table, columns, rows) {
+    const head = table.createTHead().insertRow();
+    for (const [label, , cls] of columns) {
+      const th = document.createElement('th');
+      th.textContent = label;
+      if (cls) th.className = cls;
+      head.append(th);
+    }
+    const body = table.createTBody();
+    for (const row of rows) {
+      const tr = body.insertRow();
+      for (const [, text, cls] of columns) {
+        const td = tr.insertCell();
+        td.textContent = text(row) || '—';
+        if (cls) td.className = cls;
+      }
+    }
+  }
+
+  const SIZE_TABLE_RATIOS = [1, 0.75, 0.6, 0.5, 0.4, 0.25, 0.1];
+
+  const detailsPage = {
+    id: 'details',
+    defaults: () => ({ chartVar: 'acres', acres: 1, wpa: 1 }),
+
+    init() {
+      fillTable($('#dtOps'), [
+        ['Op', (o) => o.name],
+        ['Influence', (o) => String(o.influence), 'num'],
+        ['Difficulty', (o) => fmtDifficulty(o.difficulty), 'num'],
+        ['Smart Thieves', (o) => fmtCount(o.smart), 'num'],
+        ['Effect', (o) => o.effect],
+        ['Scales with', (o) => o.scales],
+      ], O.OPS);
+
+      // getSubMana() never charges less than the minimum, whatever the spell's own figure.
+      const spellColumns = (last) => [
+        ['Spell', (s) => s.name + (s.kind === 'self' ? ' (self)' : '')],
+        ['Mana %', (s) => trim(Math.max(O.MIN_MANA_COST, s.mana)), 'num'],
+        ['Wiz/acre', (s) => trim(s.wiz), 'num'],
+        ['Duration', (s) => (s.type === 'lasting' ? 'Lasting' : 'Instant')],
+        ['Effect', (s) => s.effect],
+        last,
+      ];
+      fillTable($('#dtHostile'), spellColumns(['Scales with', (s) => s.scales]), O.SPELLS.filter((s) => s.kind === 'hostile'));
+      fillTable($('#dtFriendly'), spellColumns(['Max stack', (s) => (s.stack ? String(s.stack) : ''), 'num']), O.SPELLS.filter((s) => s.kind !== 'hostile'));
+
+      for (const r of SIZE_TABLE_RATIOS) {
+        const tr = $('#dtSizeRows').insertRow();
+        tr.insertCell().textContent = r === 1 ? `over ${O.SIZE_MOD_FULL_ABOVE * 100}%` : `${trim(r * 100)}%`;
+        tr.insertCell().textContent = fmtMult(O.sizeModifier(r)).slice(0, -1);
+      }
+    },
+
+    sync(state) {
+      const d = state.details;
+      const acres = Math.max(0, Number(d.acres) || 0);
+      const ratio = acres > 1 ? 1 / acres : acres;
+      $('#dtSize').textContent = fmtMult(O.sizeModifier(acres)).slice(0, -1);
+      $('#dtSizeNote').textContent = `smaller ÷ larger ${trim(ratio, 3)}`;
+      $('#dtKill').textContent = `${trim(O.assassinateRate(acres) * 100, 3)}%`;
+      const strength = (friendly) => O.spellStrength({ myAcres: d.acres, theirAcres: 1, myWpa: d.wpa, theirWpa: 1, friendly }).strength;
+      $('#dtStrHostile').textContent = fmtStrength(strength(false));
+      $('#dtStrFriendly').textContent = fmtStrength(strength(true));
+      syncChart('details', d, STRENGTH_VARS, () => true, (st) => strengthOf(st).strength, () => 'Strength');
+    },
+  };
+
+  for (const page of [magicPage, thieveryPage, drainPage, detailsPage]) {
     const init = page.init;
     page.init = (api) => { app = api; init.call(page); };
   }
-  (window.TKoCPages ||= []).push(magicPage, thieveryPage, drainPage);
+  (window.TKoCPages ||= []).push(magicPage, thieveryPage, drainPage, detailsPage);
 
   // The chart is drawn to the pixel width it has, so redraw when that changes.
   let resizeQueued = false;

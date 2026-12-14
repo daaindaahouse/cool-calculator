@@ -595,6 +595,28 @@ button.op-row[aria-pressed="true"] .meter { background: var(--surface); }
   .b-next .meter { display: none; }
 }
 
+/* ---------- Details tab ---------- */
+
+.table-wrap { overflow-x: auto; }
+.detail-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.detail-table.narrow { width: auto; margin-top: 12px; }
+.detail-table th {
+  text-align: left;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.detail-table th, .detail-table td { padding: 6px 12px 6px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.detail-table tbody tr:last-child td { border-bottom: 0; }
+.detail-table td:first-child { font-weight: 600; white-space: nowrap; }
+.detail-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.detail-table.narrow td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.notes { margin: 10px 0 0; padding-left: 18px; font-size: 12px; color: var(--muted); }
+.notes li + li { margin-top: 4px; }
+
 /* ---------- Narrow screens ---------- */
 
 @media (max-width: 860px) {
