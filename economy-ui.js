@@ -261,6 +261,40 @@
     return `${race}: ` + Object.entries(r).map(([k, v]) => `${k} ${v > 0 ? '+' : '−'}${Math.abs(v)}%`).join(' · ');
   };
 
+  // Names on the game's Buildings page, as app.js keys them (lower case, letters only, no final s).
+  const PASTE_NAMES = {
+    farm: 'farm', wall: 'wall', home: 'home', marketplace: 'market', inn: 'inn', wizardtower: 'tower',
+    temple: 'temple', crypt: 'temple', mine: 'mine', dock: 'docks',
+    barrack: 'other', blacksmith: 'other', stable: 'other', beastden: 'other',
+  };
+  let pullNote = '';
+
+  /** Copy what the Attack calculator's pastes know into the simulator. Returns a line saying what came across. */
+  function pullProvince(e) {
+    const p = app.attackerProvince();
+    const got = [];
+    if (p.race) { e.race = p.race; got.push(p.race); }
+    if (p.acres) { e.acres = p.acres; got.push(`${fmtInt(p.acres)} acres`); }
+    if (p.military) { e.military = p.military; got.push(`${fmtInt(p.military)} military`); }
+    const rows = Object.entries(p.buildings);
+    if (rows.length) {
+      for (const b of E.BUILDINGS) e.b[b.id] = 0;
+      const unknown = [];
+      for (const [key, row] of rows) {
+        const id = PASTE_NAMES[key];
+        if (id) e.b[id] += row.built + (e.pullProgress ? row.progress : 0);
+        else unknown.push(row.name);
+      }
+      // Owning a building means its science is in.
+      for (const b of E.BUILDINGS) if (b.needs && e.b[b.id] > 0) e.sci[b.needs] = true;
+      got.push(`${rows.length - unknown.length} buildings` + (unknown.length ? ` (not used: ${unknown.join(', ')})` : ''));
+    }
+    if (!got.length) return 'Nothing to pull yet. Paste your province and Buildings pages on the Attack calculator tab.';
+    e.peasants.manual = false;
+    const missing = [!p.acres && 'acres', !p.military && 'military', !rows.length && 'buildings'].filter(Boolean);
+    return `Pulled ${p.name ? `${p.name}: ` : ''}${got.join(' · ')}.` + (missing.length ? ` Not found: ${missing.join(', ')}.` : '') + ' Science and spells are not on those pages, so set them here.';
+  }
+
   const economyPage = {
     id: 'economy',
     defaults: () => ({
@@ -268,7 +302,7 @@
       peasants: { manual: false, n: 15000 },
       sci: { mining: true, agriculture: false, trade: false, planning: false },
       enchanted: { on: false, n: 1, str: 100 }, rotten: { on: false, n: 1, str: 100 }, vermin: { on: false, n: 1, str: 100 },
-      king: { on: false, pct: 15 },
+      king: { on: false, pct: 15 }, pullProgress: true,
       b: { home: 200, farm: 150, mine: 50, market: 200, temple: 100, docks: 0, inn: 50, tower: 50, wall: 50, other: 50 },
     }),
 
@@ -279,7 +313,8 @@
       document.addEventListener('input', clampToLand, true);
     },
 
-    action(action, btn) {
+    action(action, btn, state) {
+      if (action === 'ecoPull') { pullNote = pullProvince(state.economy); return true; }
       if (action !== 'ecoUse') return false;
       useSplit(Number(btn.dataset.x), Number(btn.dataset.y));
       return true;
@@ -305,11 +340,14 @@
       }
 
       const r = E.economy(e);
-      $('#ecGold').textContent = signed(r.net.gold);
-      $('#ecMetal').textContent = signed(r.net.metal);
-      $('#ecFood').textContent = `Food ${signed(r.net.food)}`;
-      $('#ecSub').textContent = `${fmtInt(r.peasants)} peasants · ${fmtInt(r.housing)} housing`;
-      $('#ecFood').closest('.verdict').classList.toggle('lose', r.net.food < 0);
+      for (const res of E.RESOURCES) {
+        const id = res[0].toUpperCase() + res.slice(1);
+        $(`#ec${id}In`).textContent = fmtInt(r.income[res]);
+        $(`#ec${id}Up`).textContent = r.upkeep[res] ? signed(-r.upkeep[res]) : '—';
+        $(`#ec${id}Net`).textContent = signed(r.net[res]);
+        $(`#ec${id}Net`).classList.toggle('is-neg', r.net[res] < 0);
+      }
+      $('#ecPullInfo').textContent = pullNote;
 
       // Until it is set by hand, the peasants box shows the calculated figure and follows the buildings.
       if (!e.peasants.manual) {

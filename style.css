@@ -541,6 +541,17 @@ button.op-row[aria-pressed="true"] .meter { background: var(--surface); }
 
 /* ---------- Economy simulator ---------- */
 
+.verdict.eco { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: 12px 24px; }
+.e-cell { display: grid; gap: 1px; }
+.e-line { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; color: var(--muted); font-size: 13px; }
+.e-line output { color: var(--ink); }
+.e-line.net { margin-top: 2px; padding-top: 3px; border-top: 1px solid var(--line); }
+.e-line.net output { font-size: 20px; font-weight: 700; line-height: 1.15; }
+.e-line output.is-neg { color: var(--bad); }
+.pull-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 10px; }
+.pull-row + .hint { margin: -4px 0 10px; }
+.atk .tabs button[aria-selected="true"] { background: var(--atk-soft); color: var(--atk); }
+
 .row.checks { flex-wrap: wrap; gap: 6px 18px; }
 .row.checks .check { min-width: 0; }
 
@@ -591,6 +602,9 @@ button.op-row[aria-pressed="true"] .meter { background: var(--surface); }
 .map-best .ghost { margin-left: 6px; }
 
 @media (max-width: 860px) {
+  .verdict.eco { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .e-line { font-size: 12px; }
+  .e-line.net output { font-size: 15px; }
   .b-row { grid-template-columns: minmax(0, 1fr) 78px 48px 70px; gap: 8px; }
   .b-row input[type="range"] { grid-column: 1 / -1; grid-row: 2; }
   .b-head span:nth-child(2) { display: none; }

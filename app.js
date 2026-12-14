@@ -118,6 +118,16 @@
     return out;
   }
 
+  /** Reads your own Buildings page: one "Name  Built: n  In progress: n" line per building. */
+  function parseBuildings(text) {
+    const out = {};
+    for (const raw of String(text || '').split(/\r?\n/)) {
+      const m = raw.match(/^\s*(.+?)\s+Built:\s*([\d,]+)\s+In progress:\s*([\d,]+)/i);
+      if (m) out[norm(m[1])] = { name: m[1].trim(), built: parseNum(m[2]) || 0, progress: parseNum(m[3]) || 0 };
+    }
+    return out;
+  }
+
   /* ------------------------------------------------------------------ *
    * Calculation (pure: state in, numbers out)
    * ------------------------------------------------------------------ */
@@ -213,8 +223,9 @@
       ...Object.fromEntries(PAGES.map((p) => [p.id, p.defaults()])),
       spring: false,
       defTab: 'sop',
+      atkTab: 'paste',
       summaryFmt: 'table',
-      atk: { ...sideDefaults(), blacksmiths: { on: false, pct: CAPS.blacksmiths }, docks: { on: false, pct: CAPS.docks }, enrage: { on: false, n: 1 }, rufunka: { on: false, n: 1 }, arrk: false },
+      atk: { ...sideDefaults(), bld: '', blacksmiths: { on: false, pct: CAPS.blacksmiths }, docks: { on: false, pct: CAPS.docks }, enrage: { on: false, n: 1 }, rufunka: { on: false, n: 1 }, arrk: false },
       def: { ...sideDefaults(), shared: null, sob: '', som: '', winter: false, walls: { on: false, pct: CAPS.walls }, shield: { on: false, n: 1 }, raistlin: false, sopVar: false },
     };
   }
@@ -266,6 +277,13 @@
     if (p.morale != null) s.morale = p.morale;
     s.ov.raw = null;
     s.ov.final = null;
+  }
+
+  /** What the attacker's pastes say about your province, for other tabs to pull. Nulls are unknowns. */
+  function attackerProvince() {
+    const s = state.atk;
+    const military = Object.values(s.units || {}).reduce((n, u) => n + (Number(u.full ?? u.count) || 0), 0);
+    return { name: s.info?.name || '', race: s.race || '', acres: s.info?.acres ?? null, military: military || null, buildings: parseBuildings(s.bld) };
   }
 
   function blankUnits(side) {
@@ -414,6 +432,19 @@
       btn.classList.toggle('has-text', !!(state.def[btn.dataset.tab === 'sop' ? 'paste' : btn.dataset.tab] || '').trim());
     }
     for (const panel of $$('[data-panel]')) panel.hidden = panel.dataset.panel !== state.defTab;
+
+    // Attacker page tabs
+    for (const btn of $$('[data-atk-tab]')) {
+      btn.setAttribute('aria-selected', btn.dataset.atkTab === state.atkTab);
+      btn.classList.toggle('has-text', !!(state.atk[btn.dataset.atkTab] || '').trim());
+    }
+    for (const panel of $$('[data-atk-panel]')) panel.hidden = panel.dataset.atkPanel !== state.atkTab;
+    const bld = Object.values(parseBuildings(state.atk.bld));
+    const bldInfo = $('#atkBldInfo');
+    bldInfo.classList.toggle('warn', !bld.length && !!state.atk.bld.trim());
+    bldInfo.textContent = bld.length
+      ? `${bld.length} buildings · ${fmtInt(bld.reduce((n, b) => n + b.built, 0))} built · ${fmtInt(bld.reduce((n, b) => n + b.progress, 0))} in progress. The Economy simulator can pull these.`
+      : state.atk.bld.trim() ? 'Couldn’t find any “Built:” lines in that paste.' : '';
 
     // Verdict
     const a = Math.round(res.atk.final);
@@ -752,6 +783,7 @@
     if (action === 'refreshShared') { refreshShared(); return; }
     if (action === 'shareSop') { shareSop(); return; }
     if (action === 'tab') state.defTab = btn.dataset.tab;
+    else if (action === 'atkTab') state.atkTab = btn.dataset.atkTab;
     else if (action === 'page') { state.page = btn.dataset.page; history.replaceState(null, '', '#' + state.page); }
     else if (action === 'resetPage') state[btn.dataset.page] = defaults()[btn.dataset.page];
     else if (action === 'resetOv') { const [s, key] = btn.dataset.target.split('.'); state[s].ov[key] = null; }
@@ -774,7 +806,7 @@
     const fromHash = () => { const h = location.hash.slice(1); if (PAGE_IDS.includes(h)) state.page = h; };
     fromHash();
     window.addEventListener('hashchange', () => { fromHash(); save(); sync(); });
-    const api = { get state() { return state; }, getPath, setPath, save, sync };
+    const api = { get state() { return state; }, getPath, setPath, save, sync, attackerProvince };
     for (const p of PAGES) p.init(api);
     renderUnits('atk');
     renderUnits('def');
@@ -788,5 +820,5 @@
   }
 
   // Handy for poking at from the console.
-  window.CoolCalc = { parseProvince, compute, buildSummary, UNITS, get state() { return state; } };
+  window.CoolCalc = { parseProvince, parseBuildings, compute, buildSummary, UNITS, get state() { return state; } };
 })();

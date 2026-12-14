@@ -56,8 +56,17 @@
       <h2><span class="role">Attacker</span> You</h2>
       <button type="button" class="ghost small" data-action="clearSide" data-side="atk">Clear</button>
     </div>
-    <label class="field-label" for="atkPaste">Paste Province Page here</label>
-    <textarea id="atkPaste" data-k="atk.paste" rows="5" spellcheck="false" placeholder="Paste your own province page here…"></textarea>
+    <div class="tabs" role="tablist" aria-label="Your pages">
+      <button type="button" role="tab" data-action="atkTab" data-atk-tab="paste">Province</button>
+      <button type="button" role="tab" data-action="atkTab" data-atk-tab="bld">Buildings</button>
+    </div>
+    <div data-atk-panel="paste">
+      <textarea id="atkPaste" data-k="atk.paste" rows="5" spellcheck="false" aria-label="Your province page" placeholder="Paste your own province page here…"></textarea>
+    </div>
+    <div data-atk-panel="bld" hidden>
+      <textarea data-k="atk.bld" rows="5" spellcheck="false" aria-label="Your buildings page" placeholder="Paste your own Buildings page here…"></textarea>
+      <p class="hint" id="atkBldInfo"></p>
+    </div>
     <p class="info" id="atkInfo"></p>
     <div class="race-row">
       <label for="atkRace">Race</label>
@@ -675,18 +684,24 @@
 
 <!-- ======================= Economy ======================= -->
 <div data-page-panel="economy" hidden>
-<section class="verdict odds" aria-live="polite">
-  <div class="v-side atk">
+<section class="verdict eco" aria-live="polite">
+  <div class="e-cell">
     <span class="v-label">Gold a tick</span>
-    <span class="v-num" id="ecGold">0</span>
+    <span class="e-line">Income <output id="ecGoldIn">0</output></span>
+    <span class="e-line">Upkeep <output id="ecGoldUp">0</output></span>
+    <span class="e-line net">Net <output id="ecGoldNet">0</output></span>
   </div>
-  <div class="v-mid">
-    <strong id="ecFood">0</strong>
-    <span id="ecSub"></span>
+  <div class="e-cell">
+    <span class="v-label">Food a tick</span>
+    <span class="e-line">Income <output id="ecFoodIn">0</output></span>
+    <span class="e-line">Upkeep <output id="ecFoodUp">0</output></span>
+    <span class="e-line net">Net <output id="ecFoodNet">0</output></span>
   </div>
-  <div class="v-side def">
+  <div class="e-cell">
     <span class="v-label">Metal a tick</span>
-    <span class="v-num" id="ecMetal">0</span>
+    <span class="e-line">Income <output id="ecMetalIn">0</output></span>
+    <span class="e-line">Upkeep <output id="ecMetalUp">0</output></span>
+    <span class="e-line net">Net <output id="ecMetalNet">0</output></span>
   </div>
 </section>
 
@@ -697,6 +712,11 @@
       <h2>Province</h2>
       <button type="button" class="ghost small" data-action="resetPage" data-page="economy">Reset</button>
     </div>
+    <div class="pull-row">
+      <button type="button" class="ghost" data-action="ecoPull">Pull from Attack calculator</button>
+      <label class="check"><input type="checkbox" data-k="economy.pullProgress"><span>Count buildings in progress as built</span></label>
+    </div>
+    <p class="hint" id="ecPullInfo"></p>
     <div class="fields">
       <label class="field">Race <select data-k="economy.race" data-races></select></label>
       <label class="field">Acres <span class="unit-input"><input class="wide" type="number" data-k="economy.acres" min="1" step="1"></span></label>
