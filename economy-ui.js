@@ -63,6 +63,8 @@
       for (const input of row.querySelectorAll('input')) {
         input.disabled = locked;
         input.max = r.acres;
+        // The box's arrows move by the same slice of land the last column is priced for.
+        if (input.type === 'number') input.step = slice;
         // app.js filled the value in before max was raised, so a slider would stick at its old max.
         if (input !== document.activeElement) input.value = e.b[b.id];
         input.setAttribute('aria-label', `${name} acres`);
