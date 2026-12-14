@@ -76,181 +76,6 @@
   }
 
   /* ------------------------------------------------------------------ *
-   * Trade-off map: net income across every split of the land two buildings can share
-   * ------------------------------------------------------------------ */
-
-  const MAP = { left: 46, right: 14, top: 12, bottom: 40, cells: 36, max: 400, shades: 7 };
-
-  function axisTicks(hi, want = 5) {
-    const mag = 10 ** Math.floor(Math.log10(hi / want));
-    const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => hi / s <= want);
-    const out = [];
-    for (let v = 0; v <= hi + step * 1e-9; v += step) out.push(Number(v.toFixed(6)));
-    return out;
-  }
-
-  /** The best whole-acre split near a starting point, and the best along "same total as now". */
-  function findBest(e, focus, X, Y, avail, start, total) {
-    const at = (x, y) => ({ x, y, v: net(e, focus, { [X.id]: x, [Y.id]: y }) });
-    const better = (a, b) => (b.v > a.v ? b : a);
-    const cell = avail / MAP.cells;
-    const stride = Math.max(1, Math.floor(cell / 10));
-    let best = start;
-    for (let x = Math.max(0, Math.floor(start.x - cell)); x <= Math.min(avail, start.x + cell); x += stride) {
-      for (let y = Math.max(0, Math.floor(start.y - cell)); y <= Math.min(avail - x, start.y + cell); y += stride) best = better(best, at(x, y));
-    }
-    let split = at(Math.min(total, avail), 0);
-    const lineStride = Math.max(1, Math.floor(total / 2000));
-    for (let x = 0; x <= total; x += lineStride) split = better(split, at(x, total - x));
-    return { best: better(best, split), split };
-  }
-
-  function drawMap(e, r) {
-    const box = $('#ecMap');
-    const focus = e.focus;
-    const X = E.BUILDING_BY_ID[e.mapX];
-    const Y = E.BUILDING_BY_ID[e.mapY];
-    const nameX = E.buildingName(X, e.race);
-    const nameY = E.buildingName(Y, e.race);
-    const cur = { x: r.n[X.id], y: r.n[Y.id], v: r.net[focus] };
-    const total = cur.x + cur.y;
-    // Land the pair can share: everything the other buildings are not using.
-    const avail = r.acres - (r.built - total);
-
-    $('#ecMapHint').textContent = `Net ${focus} a tick for every way ${nameX} and ${nameY} can share the ${fmtInt(Math.max(0, avail))} acres the other buildings leave. Click the map to use a split.`;
-    if (!(avail > 0) || r.unused < 0) {
-      box.innerHTML = '<p class="empty">No land to share between these two.</p>';
-      $('#ecMapLegend').innerHTML = '';
-      $('#ecMapBest').innerHTML = '';
-      box._map = null;
-      return;
-    }
-
-    const { left, right, top, bottom, cells: N } = MAP;
-    const w = Math.max(280, Math.round(box.clientWidth) || 520);
-    const size = Math.min(w - left - right, MAP.max);
-    const h = top + size + bottom;
-    const sx = (v) => left + v / avail * size;
-    const sy = (v) => top + size - v / avail * size;
-    const px = size / N;
-
-    // One sample at the middle of each cell under the "all the land is used" diagonal.
-    const grid = [];
-    let lo = Infinity;
-    let hi = -Infinity;
-    let top1 = null;
-    for (let i = 0; i < N; i++) {
-      for (let j = 0; i + j < N; j++) {
-        const c = { i, j, x: Math.round((i + 0.5) * avail / N), y: Math.round((j + 0.5) * avail / N) };
-        c.v = net(e, focus, { [X.id]: c.x, [Y.id]: c.y });
-        grid.push(c);
-        lo = Math.min(lo, c.v);
-        hi = Math.max(hi, c.v);
-        if (!top1 || c.v > top1.v) top1 = c;
-      }
-    }
-    const { best, split } = findBest(e, focus, X, Y, avail, top1, total);
-    hi = Math.max(hi, best.v, cur.v);
-    lo = Math.min(lo, cur.v);
-    const shade = (v) => (hi > lo ? Math.min(MAP.shades - 1, Math.floor((v - lo) / (hi - lo) * MAP.shades)) : 0);
-
-    let g = '<g shape-rendering="crispEdges">';
-    for (const c of grid) g += `<rect class="cell s${shade(c.v)}" x="${(left + c.i * px).toFixed(2)}" y="${(top + size - (c.j + 1) * px).toFixed(2)}" width="${px.toFixed(2)}" height="${px.toFixed(2)}"/>`;
-    g += '</g>';
-
-    const pctMax = avail / r.acres * 100;
-    for (const t of axisTicks(pctMax, w < 420 ? 4 : 6)) {
-      const v = t / 100 * r.acres;
-      g += `<line class="grid-line" x1="${sx(v)}" x2="${sx(v)}" y1="${sy(0)}" y2="${sy(0) + 4}"/>`;
-      g += `<text class="axis-text" x="${sx(v)}" y="${sy(0) + 17}" text-anchor="middle">${trim(t)}%</text>`;
-      g += `<line class="grid-line" x1="${left - 4}" x2="${left}" y1="${sy(v)}" y2="${sy(v)}"/>`;
-      g += `<text class="axis-text" x="${left - 8}" y="${sy(v) + 4}" text-anchor="end">${trim(t)}%</text>`;
-    }
-    g += `<text class="axis-text axis-title" x="${left + size / 2}" y="${h - 4}" text-anchor="middle">${nameX}, % of land</text>`;
-    g += `<text class="axis-text axis-title" transform="translate(12 ${top + size / 2}) rotate(-90)" text-anchor="middle">${nameY}, % of land</text>`;
-
-    // Every split of the acres the pair has now lies on this line.
-    if (total > 0 && total <= avail) g += `<line class="same-land" x1="${sx(total)}" y1="${sy(0)}" x2="${sx(0)}" y2="${sy(total)}"/>`;
-    const label = (p, text, cls) => {
-      const flip = sx(p.x) > left + size - 60;
-      const low = sy(p.y) < top + 20;
-      return `<text class="cur-label ${cls}" x="${sx(p.x) + (flip ? -10 : 10)}" y="${sy(p.y) + (low ? 16 : -8)}" text-anchor="${flip ? 'end' : 'start'}">${text}</text>`;
-    };
-    const splitGain = split.v - cur.v;
-    const bestGain = best.v - cur.v;
-    const showSplit = splitGain > 0 && (split.x !== best.x || split.y !== best.y);
-    if (showSplit) g += `<rect class="mark-split" x="${sx(split.x) - 5}" y="${sy(split.y) - 5}" width="10" height="10" transform="rotate(45 ${sx(split.x)} ${sy(split.y)})"/>`;
-    if (bestGain > 0) g += `<circle class="mark-best" cx="${sx(best.x)}" cy="${sy(best.y)}" r="7"/>` + label(best, 'best', '');
-    g += `<circle class="dot" cx="${sx(cur.x)}" cy="${sy(cur.y)}" r="5"/>` + label(cur, 'now', '');
-    g += '<rect class="cell-hover" visibility="hidden"/>';
-
-    let svg = box.querySelector('svg');
-    if (!svg) {
-      box.innerHTML = '<svg role="img" class="can-pick"></svg><div class="chart-tip" hidden><b></b><span></span></div>';
-      svg = box.querySelector('svg');
-      wireMap(box);
-    }
-    svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
-    svg.style.maxWidth = `${w}px`;
-    svg.setAttribute('aria-label', `Net ${focus} a tick by ${nameX} and ${nameY}. Now ${fmtInt(cur.x)} and ${fmtInt(cur.y)} acres for ${signed(cur.v)}. Best is ${fmtInt(best.x)} and ${fmtInt(best.y)} acres for ${signed(best.v)}.`);
-    svg.innerHTML = g;
-    box._map = { e, focus, X, Y, nameX, nameY, avail, acres: r.acres, w, size, px, N };
-
-    $('#ecMapLegend').innerHTML = `<span>${signed(lo)}</span><i>${Array.from({ length: MAP.shades }, (_, s) => `<b class="s${s}"></b>`).join('')}</i><span>${signed(hi)} ${focus}</span>`
-      + '<span class="key"><i class="k-now"></i>now</span><span class="key"><i class="k-best"></i>best</span><span class="key"><i class="k-line"></i>same acres as now</span>';
-
-    const line = (title, p, gain) => `<p><b>${title}</b> ${fmtInt(p.x)} ${nameX} + ${fmtInt(p.y)} ${nameY}: ${signed(p.v)} ${focus}, ${signed(gain)} on now
-      <button type="button" class="ghost small" data-action="ecoUse" data-x="${p.x}" data-y="${p.y}">Use</button></p>`;
-    $('#ecMapBest').innerHTML = (bestGain > 0 ? line('Best', best, bestGain) : '<p><b>Best</b> You are on the best split for these two.</p>')
-      + (showSplit ? line(`Best with the same ${fmtInt(total)} acres`, split, splitGain) : '');
-  }
-
-  function wireMap(box) {
-    const svg = box.querySelector('svg');
-    const cellAt = (ev) => {
-      const m = box._map;
-      if (!m) return null;
-      const rect = svg.getBoundingClientRect();
-      const scale = m.w / rect.width;
-      const i = Math.floor(((ev.clientX - rect.left) * scale - MAP.left) / m.px);
-      const j = Math.floor((MAP.top + m.size - (ev.clientY - rect.top) * scale) / m.px);
-      if (i < 0 || j < 0 || i + j >= m.N) return null;
-      return { i, j, x: Math.round((i + 0.5) * m.avail / m.N), y: Math.round((j + 0.5) * m.avail / m.N), scale };
-    };
-    const hide = () => {
-      box.querySelector('.cell-hover')?.setAttribute('visibility', 'hidden');
-      box.querySelector('.chart-tip').hidden = true;
-    };
-    svg.addEventListener('pointermove', (ev) => {
-      const c = cellAt(ev);
-      if (!c) { hide(); return; }
-      const m = box._map;
-      const hover = box.querySelector('.cell-hover');
-      const cx = MAP.left + c.i * m.px;
-      for (const [k, v] of [['x', cx], ['y', MAP.top + m.size - (c.j + 1) * m.px], ['width', m.px], ['height', m.px], ['visibility', 'visible']]) hover.setAttribute(k, v);
-      const tip = box.querySelector('.chart-tip');
-      tip.hidden = false;
-      tip.querySelector('b').textContent = `${signed(net(m.e, m.focus, { [m.X.id]: c.x, [m.Y.id]: c.y }))} ${m.focus}`;
-      tip.querySelector('span').textContent = `${m.nameX} ${fmtInt(c.x)} (${trim(pctOf(c.x, m.acres))}%) · ${m.nameY} ${fmtInt(c.y)} (${trim(pctOf(c.y, m.acres))}%)`;
-      const at = (cx + m.px) / c.scale;
-      tip.style.left = `${at > box.clientWidth - tip.offsetWidth - 12 ? Math.max(0, cx / c.scale - tip.offsetWidth - 8) : at + 8}px`;
-    });
-    svg.addEventListener('pointerleave', hide);
-    svg.addEventListener('click', (ev) => {
-      const c = cellAt(ev);
-      if (c) useSplit(c.x, c.y);
-    });
-  }
-
-  function useSplit(x, y) {
-    const e = app.state.economy;
-    e.b[e.mapX] = x;
-    e.b[e.mapY] = y;
-    app.save();
-    app.sync();
-  }
-
-  /* ------------------------------------------------------------------ *
    * Page
    * ------------------------------------------------------------------ */
 
@@ -298,11 +123,11 @@
   const economyPage = {
     id: 'economy',
     defaults: () => ({
-      race: '', acres: 1000, military: 2000, focus: 'gold', mapX: 'market', mapY: 'temple',
+      race: '', acres: 1000, military: 2000, focus: 'gold',
       peasants: { manual: false, n: 15000 },
       sci: { mining: true, agriculture: false, trade: false, planning: false },
       enchanted: { on: false, n: 1, str: 100 }, rotten: { on: false, n: 1, str: 100 }, vermin: { on: false, n: 1, str: 100 },
-      king: { on: false, pct: 15 }, withProgress: false,
+      king: { on: false, n: 3, max: 5 }, withProgress: false,
       b: { home: 200, farm: 150, mine: 50, market: 200, temple: 100, docks: 0, inn: 50, tower: 50, wall: 50, other: 50 },
     }),
 
@@ -322,29 +147,12 @@
 
     action(action, btn, state) {
       if (action === 'ecoPull') { pullNote = pullProvince(state.economy); return true; }
-      if (action !== 'ecoUse') return false;
-      useSplit(Number(btn.dataset.x), Number(btn.dataset.y));
-      return true;
+      return false;
     },
 
     sync(state) {
       const e = state.economy;
       if (!E.RESOURCES.includes(e.focus)) e.focus = 'gold';
-
-      // The two buildings on the map: unlocked, and not the same one twice.
-      const open = unlocked(e);
-      const usable = (id) => open.some((b) => b.id === id);
-      if (!usable(e.mapX)) e.mapX = open[0].id;
-      if (!usable(e.mapY) || e.mapY === e.mapX) e.mapY = open.find((b) => b.id !== e.mapX).id;
-      for (const [sel, other] of [['#ecMapX', e.mapY], ['#ecMapY', e.mapX]]) {
-        const el = $(sel);
-        if (!el.options.length) for (const b of E.BUILDINGS) el.add(new Option(b.name, b.id));
-        for (const opt of el.options) {
-          opt.textContent = E.buildingName(E.BUILDING_BY_ID[opt.value], e.race);
-          opt.disabled = !usable(opt.value) || opt.value === other;
-        }
-        el.value = sel === '#ecMapX' ? e.mapX : e.mapY;
-      }
 
       const r = E.economy(e);
       for (const res of E.RESOURCES) {
@@ -383,7 +191,19 @@
         + r.rows.filter((row) => E.RESOURCES.some((res) => row[res])).map((row) => tr(row.label, row)).join('')
         + tr('Income', r.income, 'sum', true) + tr('Upkeep', neg(r.upkeep)) + tr('Net', r.net, 'sum final');
 
-      drawMap(e, r);
+      const king = E.kingBonus(e.king.n, e.king.max);
+      $('#ecKing').textContent = `+${king}%`;
+      $('#ecKing').classList.toggle('on', !!e.king.on && king > 0);
+      $('#ecKingNote').textContent = Number(e.king.n) > Number(e.king.max) ? 'No bonus for a kingdom over the max.' : '';
+
+      const COLS = [...E.RESOURCES, 'housing'];
+      const pct = (m) => (Math.abs(m - 1) < 1e-9 ? '<output class="zero">—</output>' : `<output>${m > 1 ? '+' : '−'}${trim(Math.abs(m - 1) * 100)}%</output>`);
+      const total = Object.fromEntries(COLS.map((c) => [c, r.bonuses.reduce((m, b) => m * b[c], 1)]));
+      const shown = r.bonuses.filter((b) => COLS.some((c) => Math.abs(b[c] - 1) > 1e-9));
+      const bonusRow = (label, o, cls = '') => `<div class="eco-row c4 ${cls}"><span>${label}</span>${COLS.map((c) => pct(o[c])).join('')}</div>`;
+      $('#ecBonuses').innerHTML = '<div class="eco-row c4 eco-head"><span></span><span>Gold</span><span>Food</span><span>Metal</span><span>Housing</span></div>'
+        + (shown.length ? shown.map((b) => bonusRow(b.label, b)).join('') : '<div class="eco-row c4"><span>No bonuses active</span></div>')
+        + bonusRow('Total', total, 'sum final');
     },
   };
 

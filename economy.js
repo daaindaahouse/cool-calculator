@@ -64,6 +64,11 @@
   const SPELL_MIN = 0.0001;
   const SPELL_MAX = 2;
 
+  // tkoc.net_server/Server.class.inc.php doTick(): the king's own province, by kingdom size.
+  // The top figure is only for a kingdom of exactly Config.maxProvinceInKD provinces.
+  const KING_MIN = 2;
+  const KING_MAX = 15;
+
   const RESOURCES = ['gold', 'food', 'metal'];
 
   /* ------------------------------------------------------------------ *
@@ -76,6 +81,20 @@
 
   const isLocked = (e, b) => !!b.needs && !e.sci?.[b.needs];
   const buildingName = (b, race) => b.nameFor?.[race] || b.name;
+
+  /**
+   * King bonus in percent. One province gets the low figure and a full kingdom the top one.
+   * In between it climbs by a whole-number step, (top - low) / max rounded down, per extra
+   * province. A kingdom over the max gets nothing: the loop in doTick() stops at the max.
+   */
+  function kingBonus(provinces, max) {
+    const n = whole(provinces);
+    const m = whole(max);
+    if (n < 1 || n > m) return 0;
+    if (n === 1) return KING_MIN;
+    if (n === m) return KING_MAX;
+    return KING_MIN + Math.floor((KING_MAX - KING_MIN) / m) * (n - 1);
+  }
 
   /** Acres of each building that count: whole numbers, and none of a building that is still locked. */
   function counts(e, override) {
@@ -117,53 +136,63 @@
       housing += n[b.id] * ((b.housing ?? DEFAULT_HOUSING) - BARE_HOUSING);
       for (const res of RESOURCES) flat[res] += n[b.id] * (b[res] || 0);
     }
-    if (sci.planning) housing = Math.round(housing * (1 + PLANNING_HOUSING / 100));
-    housing = Math.round(housing * (1 + (race.housing || 0) / 100));
+    const planning = sci.planning ? 1 + PLANNING_HOUSING / 100 : 1;
+    const raceHousing = 1 + (race.housing || 0) / 100;
+    housing = Math.round(Math.round(housing * planning) * raceHousing);
 
     const room = Math.max(0, housing - military);
     const peasants = e.peasants?.manual ? Math.max(0, num(e.peasants.n)) : room;
 
     const cur = { gold: Math.round(peasants * PEASANT_GOLD), food: 0, metal: 0 };
-    const rows = [{ id: 'peasants', label: 'Peasants', ...cur }];
-    const step = (id, label, next) => {
+    const rows = [{ id: 'peasants', label: 'Peasants', ...cur }, { id: 'flat', label: 'Buildings', ...flat }];
+    for (const res of RESOURCES) cur[res] += flat[res];
+
+    // Each bonus multiplies what the ones before it left, in tick order. `rows` has what it
+    // added in whole units, `bonuses` the multiplier itself (1 = no change).
+    const bonuses = [];
+    const bonus = (id, label, mult, housingMult = 1) => {
       const row = { id, label };
+      const b = { id, label, housing: housingMult };
       for (const res of RESOURCES) {
-        const v = Math.round(next(cur[res], res));
+        b[res] = mult(res);
+        const v = Math.round(cur[res] * b[res]);
         row[res] = v - cur[res];
         cur[res] = v;
       }
       rows.push(row);
+      bonuses.push(b);
     };
 
-    step('flat', 'Buildings', (v, res) => v + flat[res]);
     for (const b of BUILDINGS) {
-      if (!b.pct || !acres) continue;
-      const share = Math.min(n[b.id] / acres, b.cap / 100);
-      step(b.id, buildingName(b, e.race), (v) => v + share * b.pct * v);
+      if (!b.pct) continue;
+      const share = acres ? Math.min(n[b.id] / acres, b.cap / 100) : 0;
+      bonus(b.id, buildingName(b, e.race), () => 1 + share * b.pct);
     }
-    step('science', 'Agriculture', (v, res) => (res === 'food' && sci.agriculture ? v * (1 + AGRICULTURE_FOOD / 100) : v));
-    step('spells', 'Spells', (v, res) => {
+    bonus('agriculture', SCIENCES.agriculture, (res) => (res === 'food' && sci.agriculture ? 1 + AGRICULTURE_FOOD / 100 : 1));
+    bonus('planning', SCIENCES.planning, () => 1, planning);
+    bonus('spells', 'Spells', (res) => {
       let m = 1;
       for (const id in SPELLS) {
         const s = e[id];
         if (!s?.on) continue;
         m *= (1 + (SPELLS[id][res] || 0) / 100 * clamp(num(s.str) / 100, SPELL_MIN, 1)) ** clamp(whole(s.n), 0, 99);
       }
-      return v * clamp(m, SPELL_MIN, SPELL_MAX);
+      return clamp(m, SPELL_MIN, SPELL_MAX);
     });
-    step('race', e.race || 'Race', (v, res) => v * (1 + (race[res] || 0) / 100));
-    step('king', 'King', (v) => (e.king?.on ? v * (1 + num(e.king.pct) / 100) : v));
+    bonus('race', e.race || 'Race', (res) => 1 + (race[res] || 0) / 100, raceHousing);
+    const king = e.king?.on ? kingBonus(e.king.n, e.king.max) : 0;
+    bonus('king', 'King', () => 1 + king / 100);
 
     const income = { ...cur };
     const upkeep = { gold: military * MILITARY_PAY, food: (peasants + military) * FOOD_PER_HEAD, metal: 0 };
     const net = {};
     for (const res of RESOURCES) net[res] = income[res] - upkeep[res];
-    return { acres, military, n, built, unused: acres - built, housing, room, peasants, rows, income, upkeep, net };
+    return { acres, military, n, built, unused: acres - built, housing, room, peasants, rows, bonuses, income, upkeep, net };
   }
 
   const api = {
     BUILDINGS, BUILDING_BY_ID, SCIENCES, RACE, SPELLS, RESOURCES,
-    economy, counts, isLocked, buildingName,
+    economy, counts, kingBonus, isLocked, buildingName,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.TKoCEconomy = api;

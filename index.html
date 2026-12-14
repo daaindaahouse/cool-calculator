@@ -759,8 +759,11 @@
     </div>
     <div class="row">
       <label class="check"><input type="checkbox" data-k="economy.king.on"><span>King</span></label>
-      <span class="unit-input"><input type="number" data-k="economy.king.pct" data-autocheck="economy.king.on" min="0" max="100" step="1" aria-label="King bonus percent"><i>%</i></span>
+      <span class="unit-input"><input type="number" data-k="economy.king.n" data-autocheck="economy.king.on" min="1" max="99" step="1" aria-label="Provinces in the kingdom"><i>provinces of</i></span>
+      <span class="unit-input"><input type="number" data-k="economy.king.max" data-autocheck="economy.king.on" min="1" max="99" step="1" aria-label="Most provinces a kingdom can have"><i>max</i></span>
+      <output id="ecKing">—</output>
     </div>
+    <p class="hint warn" id="ecKingNote"></p>
     <p class="hint">Seasons, councilors and the dragon show an income change on the council page, but the tick never applies it, so they are left out.</p>
   </section>
 
@@ -788,13 +791,9 @@
   </section>
 
   <section class="card">
-    <div class="card-head">
-      <h2><label for="ecMapX">Trade-off</label> <select id="ecMapX" data-k="economy.mapX"></select> <label for="ecMapY">against</label> <select id="ecMapY" data-k="economy.mapY"></select></h2>
-    </div>
-    <p class="hint" id="ecMapHint"></p>
-    <div class="chart" id="ecMap"></div>
-    <div class="map-legend" id="ecMapLegend"></div>
-    <div class="map-best" id="ecMapBest"></div>
+    <div class="card-head"><h2>Income bonuses</h2></div>
+    <div class="eco-table" id="ecBonuses"></div>
+    <p class="hint">Each bonus multiplies what the ones above it leave, so the total is more than their sum.</p>
   </section>
 
 </div>
