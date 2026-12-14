@@ -50,7 +50,7 @@
     for (const b of unlocked(e)) next[b.id] = net(e, focus, { [b.id]: r.n[b.id] + slice }) - r.net[focus];
     const best = Math.max(0, ...Object.values(next));
 
-    $('#ecNextHead').textContent = `Next ${fmtInt(slice)} ac, ${focus}`;
+    $('#ecNextHead').textContent = `${focus} from +${fmtInt(slice)} acres`;
     for (const b of E.BUILDINGS) {
       const row = $(`#ecBuildings [data-b="${b.id}"]`);
       const locked = E.isLocked(e, b);
@@ -63,6 +63,8 @@
       for (const input of row.querySelectorAll('input')) {
         input.disabled = locked;
         input.max = r.acres;
+        // app.js filled the value in before max was raised, so a slider would stick at its old max.
+        if (input !== document.activeElement) input.value = e.b[b.id];
         input.setAttribute('aria-label', `${name} acres`);
       }
       row.querySelector('.b-pct').textContent = locked ? '—' : `${trim(share)}%`;
@@ -70,7 +72,7 @@
       row.querySelector('.b-next output').textContent = locked ? '—' : signed(v);
       row.querySelector('.meter i').style.width = locked || !(best > 0) ? '0' : `${Math.max(0, v) / best * 100}%`;
     }
-    $('#ecNextHint').textContent = `Next ${fmtInt(slice)} ac is what that much more of a building adds to net ${focus} a tick, against leaving the land bare. Moving land from a low row to a high one gains the difference.`;
+    $('#ecNextHint').textContent = `The last column is the net ${focus} a tick you would gain by building ${fmtInt(slice)} more acres of that row on bare land. To improve a full province, take acres from a row with a low figure and give them to a row with a high one.`;
   }
 
   /* ------------------------------------------------------------------ *
@@ -309,9 +311,15 @@
       $('#ecSub').textContent = `${fmtInt(r.peasants)} peasants · ${fmtInt(r.housing)} housing`;
       $('#ecFood').closest('.verdict').classList.toggle('lose', r.net.food < 0);
 
+      // Until it is set by hand, the peasants box shows the calculated figure and follows the buildings.
+      if (!e.peasants.manual) {
+        e.peasants.n = r.peasants;
+        const box = $('[data-k="economy.peasants.n"]');
+        if (box !== document.activeElement) box.value = r.peasants;
+      }
       $('#ecPeasants').textContent = e.peasants.manual
         ? `Housing ${fmtInt(r.housing)}, room for ${fmtInt(r.room)} peasants. Homes change nothing while peasants are set by hand.`
-        : `${fmtInt(r.peasants)} peasants: housing ${fmtInt(r.housing)} less ${fmtInt(r.military)} military, which is where growth stops.`;
+        : `Peasants at full housing: ${fmtInt(r.housing)} housing less ${fmtInt(r.military)} military. Type over the number to use your own.`;
       $('#ecRaceLabel').textContent = raceText(e.race);
 
       const over = r.unused < 0;
