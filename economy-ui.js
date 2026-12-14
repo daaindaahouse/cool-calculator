@@ -59,7 +59,7 @@
       row.querySelector('.b-name b').textContent = name;
       const share = pctOf(r.n[b.id], r.acres);
       row.querySelector('.b-name small').textContent = locked ? `needs ${E.SCIENCES[b.needs]}`
-        : b.cap && share > b.cap ? `income bonus stops at ${b.cap}% of land` : '';
+        : [b.unitGold && `units −${trim(r.unitDiscount)}% gold`, b.cap && share > b.cap && `${b.unitGold ? 'discount' : 'income bonus'} stops at ${b.cap}% of land`].filter(Boolean).join(' · ');
       for (const input of row.querySelectorAll('input')) {
         input.disabled = locked;
         input.max = r.acres;
@@ -92,7 +92,7 @@
   const PASTE_NAMES = {
     farm: 'farm', wall: 'wall', home: 'home', marketplace: 'market', inn: 'inn', wizardtower: 'tower',
     temple: 'temple', crypt: 'temple', mine: 'mine', dock: 'docks',
-    barrack: 'other', blacksmith: 'other', stable: 'other', beastden: 'other',
+    barrack: 'barracks', blacksmith: 'other', stable: 'other', beastden: 'other',
   };
   let pullNote = '';
 
@@ -130,7 +130,7 @@
       sci: { mining: true, agriculture: false, trade: false, planning: false },
       enchanted: { on: false, n: 1, str: 100 }, rotten: { on: false, n: 1, str: 100 }, vermin: { on: false, n: 1, str: 100 },
       king: { on: false, n: 3, max: 5 }, withProgress: false,
-      b: { home: 200, farm: 150, mine: 50, market: 200, temple: 100, docks: 0, inn: 50, tower: 50, wall: 50, other: 50 },
+      b: { home: 200, farm: 150, mine: 50, market: 200, temple: 100, docks: 0, inn: 50, tower: 50, wall: 50, barracks: 50, other: 0 },
     }),
 
     init(api) {

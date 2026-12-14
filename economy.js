@@ -25,6 +25,8 @@
   // pct + cap: percent added to all three incomes per 1% of land, up to cap% of land.
   // Marketplace is the only building with a percentage income bonus. The caps on temples
   // and docks limit their other effects (peasant growth, attack), not their flat income.
+  // unitGold + cap: percent off the gold cost of military units per 1% of land, up to cap% of
+  // land (BarrackBuilding addMilitaryGoldCost(), applied through Buildings::checkMaxBuildings()).
   // needs: the science that unlocks it (MineBuilding, DocksBuilding scienceRequirements()).
   const BUILDINGS = [
     { id: 'home', name: 'Homes', housing: 40 },
@@ -36,7 +38,8 @@
     { id: 'inn', name: 'Inns' },
     { id: 'tower', name: 'Wizard towers' },
     { id: 'wall', name: 'Walls', housing: 10 },
-    { id: 'other', name: 'Barracks, blacksmiths, stables', nameFor: { Orc: 'Barracks, blacksmiths, beast dens' } },
+    { id: 'barracks', name: 'Barracks', unitGold: 2, cap: 25 },
+    { id: 'other', name: 'Blacksmiths, stables', nameFor: { Orc: 'Blacksmiths, beast dens' } },
   ];
   const BUILDING_BY_ID = Object.fromEntries(BUILDINGS.map((b) => [b.id, b]));
   const SCIENCES = { mining: 'Mining', agriculture: 'Agriculture', trade: 'Trade', planning: 'City planning' };
@@ -183,11 +186,14 @@
     const king = e.king?.on ? kingBonus(e.king.n, e.king.max) : 0;
     bonus('king', 'King', () => 1 + king / 100);
 
+    // Percent off unit gold cost from barracks. Seasons and sciences that also change it are not counted.
+    const unitDiscount = BUILDINGS.reduce((sum, b) => sum + (b.unitGold && acres ? Math.min(n[b.id] / acres * 100, b.cap) * b.unitGold : 0), 0);
+
     const income = { ...cur };
     const upkeep = { gold: military * MILITARY_PAY, food: (peasants + military) * FOOD_PER_HEAD, metal: 0 };
     const net = {};
     for (const res of RESOURCES) net[res] = income[res] - upkeep[res];
-    return { acres, military, n, built, unused: acres - built, housing, room, peasants, rows, bonuses, income, upkeep, net };
+    return { acres, military, n, built, unused: acres - built, housing, room, peasants, rows, bonuses, unitDiscount, income, upkeep, net };
   }
 
   const api = {
