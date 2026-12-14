@@ -38,6 +38,8 @@ function in a comment so it can be re-checked.
 - `app.js`: page shell (tabs, saved state, input binding) and the Attack calculator.
 - `odds.js`: magic and thievery success maths, spell strength and Drain, no DOM. Runs in Node for checks.
 - `odds-ui.js`: the Magic, Thievery and Drain tabs and their charts.
+- `economy.js`: income maths (gold, food, metal a tick from land use), no DOM. Runs in Node for checks.
+- `economy-ui.js`: the Economy simulator tab: building sliders and the trade-off map.
 - `worker/`: Cloudflare Worker that stores shared SoPs.
 
-Game numbers live in constants at the top of `app.js` and `odds.js`.
+Game numbers live in constants at the top of `app.js`, `odds.js` and `economy.js`.

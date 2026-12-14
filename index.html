@@ -29,6 +29,7 @@
   <button type="button" role="tab" data-action="page" data-page="magic">Magic calculator</button>
   <button type="button" role="tab" data-action="page" data-page="thievery">Thievery calculator</button>
   <button type="button" role="tab" data-action="page" data-page="drain">Drain calculator</button>
+  <button type="button" role="tab" data-action="page" data-page="economy">Economy simulator</button>
 </nav>
 
 <div data-page-panel="attack">
@@ -672,8 +673,117 @@
 </div>
 </div>
 
+<!-- ======================= Economy ======================= -->
+<div data-page-panel="economy" hidden>
+<section class="verdict odds" aria-live="polite">
+  <div class="v-side atk">
+    <span class="v-label">Gold a tick</span>
+    <span class="v-num" id="ecGold">0</span>
+  </div>
+  <div class="v-mid">
+    <strong id="ecFood">0</strong>
+    <span id="ecSub"></span>
+  </div>
+  <div class="v-side def">
+    <span class="v-label">Metal a tick</span>
+    <span class="v-num" id="ecMetal">0</span>
+  </div>
+</section>
+
+<div class="grid">
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Province</h2>
+      <button type="button" class="ghost small" data-action="resetPage" data-page="economy">Reset</button>
+    </div>
+    <div class="fields">
+      <label class="field">Race <select data-k="economy.race" data-races></select></label>
+      <label class="field">Acres <span class="unit-input"><input class="wide" type="number" data-k="economy.acres" min="1" step="1"></span></label>
+      <label class="field">Military, thieves and wizards <span class="unit-input"><input class="wide" type="number" data-k="economy.military" min="0" step="1"></span></label>
+      <div class="field">
+        <label class="check"><input type="checkbox" data-k="economy.peasants.manual"><span>Set peasants by hand</span></label>
+        <span class="unit-input"><input class="wide" type="number" data-k="economy.peasants.n" data-autocheck="economy.peasants.manual" min="0" step="1" aria-label="Peasants set by hand"></span>
+      </div>
+    </div>
+    <p class="info" id="ecPeasants"></p>
+
+    <h3>Science</h3>
+    <div class="row checks">
+      <label class="check"><input type="checkbox" data-k="economy.sci.mining"><span>Mining</span></label>
+      <label class="check"><input type="checkbox" data-k="economy.sci.agriculture"><span>Agriculture</span></label>
+      <label class="check"><input type="checkbox" data-k="economy.sci.trade"><span>Trade</span></label>
+      <label class="check"><input type="checkbox" data-k="economy.sci.planning"><span>City planning</span></label>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>Modifiers</h2></div>
+    <div class="row static">
+      <span id="ecRaceLabel">No race selected</span>
+    </div>
+    <div class="row">
+      <label class="check"><input type="checkbox" data-k="economy.enchanted.on"><span>Enchanted land</span></label>
+      <span class="unit-input"><i>×</i><input type="number" data-k="economy.enchanted.n" data-autocheck="economy.enchanted.on" min="0" max="99" step="1" aria-label="Enchanted land count"></span>
+      <span class="unit-input"><i>at</i><input type="number" data-k="economy.enchanted.str" data-autocheck="economy.enchanted.on" min="0" max="100" step="1" aria-label="Enchanted land strength"><i>% str</i></span>
+    </div>
+    <div class="row">
+      <label class="check"><input type="checkbox" data-k="economy.rotten.on"><span>Rotten land</span></label>
+      <span class="unit-input"><i>×</i><input type="number" data-k="economy.rotten.n" data-autocheck="economy.rotten.on" min="0" max="99" step="1" aria-label="Rotten land count"></span>
+      <span class="unit-input"><i>at</i><input type="number" data-k="economy.rotten.str" data-autocheck="economy.rotten.on" min="0" max="100" step="1" aria-label="Rotten land strength"><i>% str</i></span>
+    </div>
+    <div class="row">
+      <label class="check"><input type="checkbox" data-k="economy.vermin.on"><span>Vermin plague</span></label>
+      <span class="unit-input"><i>×</i><input type="number" data-k="economy.vermin.n" data-autocheck="economy.vermin.on" min="0" max="99" step="1" aria-label="Vermin plague count"></span>
+      <span class="unit-input"><i>at</i><input type="number" data-k="economy.vermin.str" data-autocheck="economy.vermin.on" min="0" max="100" step="1" aria-label="Vermin plague strength"><i>% str</i></span>
+    </div>
+    <div class="row">
+      <label class="check"><input type="checkbox" data-k="economy.king.on"><span>King</span></label>
+      <span class="unit-input"><input type="number" data-k="economy.king.pct" data-autocheck="economy.king.on" min="0" max="100" step="1" aria-label="King bonus percent"><i>%</i></span>
+    </div>
+    <p class="hint">Seasons, councilors and the dragon show an income change on the council page, but the tick never applies it, so they are left out.</p>
+  </section>
+
+  <section class="card span2">
+    <div class="card-head">
+      <h2>Buildings</h2>
+      <div class="head-tools">
+        <span class="hint">Compare by</span>
+        <div class="seg" role="radiogroup" aria-label="Resource to compare by">
+          <label><input type="radio" name="ecFocus" value="gold" data-k="economy.focus"><span>Gold</span></label>
+          <label><input type="radio" name="ecFocus" value="food" data-k="economy.focus"><span>Food</span></label>
+          <label><input type="radio" name="ecFocus" value="metal" data-k="economy.focus"><span>Metal</span></label>
+        </div>
+      </div>
+    </div>
+    <div class="land" id="ecLand"><i></i></div>
+    <p class="info" id="ecLandInfo"></p>
+    <div class="b-rows" id="ecBuildings"></div>
+    <p class="hint" id="ecNextHint"></p>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>A tick</h2></div>
+    <div class="eco-table" id="ecTable"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2><label for="ecMapX">Trade-off</label> <select id="ecMapX" data-k="economy.mapX"></select> <label for="ecMapY">against</label> <select id="ecMapY" data-k="economy.mapY"></select></h2>
+    </div>
+    <p class="hint" id="ecMapHint"></p>
+    <div class="chart" id="ecMap"></div>
+    <div class="map-legend" id="ecMapLegend"></div>
+    <div class="map-best" id="ecMapBest"></div>
+  </section>
+
+</div>
+</div>
+
 <script src="odds.js"></script>
 <script src="odds-ui.js"></script>
+<script src="economy.js"></script>
+<script src="economy-ui.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

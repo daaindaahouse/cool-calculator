@@ -711,7 +711,7 @@
     if (el.type === 'checkbox') return el.checked;
     if (el.type === 'radio') return Number.isNaN(Number(el.value)) ? el.value : Number(el.value);
     if ('num' in el.dataset) return parseNum(el.value.replace(/[^\d,]/g, '')) ?? 0;
-    if (el.type === 'number') return el.value === '' ? 0 : Number(el.value);
+    if (el.type === 'number' || el.type === 'range') return el.value === '' ? 0 : Number(el.value);
     return el.value;
   }
 
