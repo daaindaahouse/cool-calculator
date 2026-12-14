@@ -282,7 +282,7 @@
       const unknown = [];
       for (const [key, row] of rows) {
         const id = PASTE_NAMES[key];
-        if (id) e.b[id] += row.built + (e.pullProgress ? row.progress : 0);
+        if (id) e.b[id] += row.built + (e.withProgress ? row.progress : 0);
         else unknown.push(row.name);
       }
       // Owning a building means its science is in.
@@ -302,7 +302,7 @@
       peasants: { manual: false, n: 15000 },
       sci: { mining: true, agriculture: false, trade: false, planning: false },
       enchanted: { on: false, n: 1, str: 100 }, rotten: { on: false, n: 1, str: 100 }, vermin: { on: false, n: 1, str: 100 },
-      king: { on: false, pct: 15 }, pullProgress: true,
+      king: { on: false, pct: 15 }, withProgress: false,
       b: { home: 200, farm: 150, mine: 50, market: 200, temple: 100, docks: 0, inn: 50, tower: 50, wall: 50, other: 50 },
     }),
 
@@ -311,6 +311,13 @@
       buildRows();
       // Capture, so the value is already inside the land when app.js reads it.
       document.addEventListener('input', clampToLand, true);
+      // Registered after app.js's own listener, so the tick box is already saved: pull again with the new setting.
+      document.addEventListener('input', (ev) => {
+        if (ev.target.dataset?.k !== 'economy.withProgress') return;
+        pullNote = pullProvince(app.state.economy);
+        app.save();
+        app.sync();
+      });
     },
 
     action(action, btn, state) {
