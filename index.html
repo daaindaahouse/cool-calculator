@@ -31,6 +31,7 @@
   <button type="button" role="tab" data-action="page" data-page="thievery">Thievery calculator</button>
   <button type="button" role="tab" data-action="page" data-page="drain">Drain calculator</button>
   <button type="button" role="tab" data-action="page" data-page="economy">Economy simulator</button>
+  <button type="button" role="tab" data-action="page" data-page="knowledge">Knowledge planner</button>
 </nav>
 
 <div data-page-panel="attack">
@@ -943,12 +944,82 @@
 </div>
 </div>
 
+<!-- ======================= Knowledge ======================= -->
+<div data-page-panel="knowledge" hidden>
+<section class="verdict know" aria-live="polite">
+  <div class="v-side">
+    <span class="v-label">Research time</span>
+    <span class="v-num" id="knTicks">0 ticks</span>
+    <span class="k-sub" id="knCount"></span>
+  </div>
+  <div class="v-side">
+    <span class="v-label">Gold</span>
+    <span class="v-num" id="knGold">0</span>
+  </div>
+  <div class="v-side">
+    <span class="v-label">Metal</span>
+    <span class="v-num" id="knMetal">0</span>
+  </div>
+</section>
+
+<div class="grid">
+
+  <section class="card span2">
+    <div class="card-head">
+      <h2>Province</h2>
+      <button type="button" class="ghost small" data-action="resetPage" data-page="knowledge">Reset</button>
+    </div>
+    <div class="fields">
+      <label class="field">Race <select data-k="knowledge.race" data-races></select></label>
+      <label class="field">Docks <span class="unit-input"><input type="number" data-k="knowledge.docks" min="0" max="20" step="0.1"><i>% of land, max 20</i></span></label>
+      <div class="field">Route by
+        <div class="seg" role="radiogroup" aria-label="Route by">
+          <label><input type="radio" name="knBy" value="time" data-k="knowledge.by"><span>Fewest ticks</span></label>
+          <label><input type="radio" name="knBy" value="gold" data-k="knowledge.by"><span>Least gold and metal</span></label>
+        </div>
+      </div>
+      <div class="field">A click on a science
+        <div class="seg" role="radiogroup" aria-label="A click on a science">
+          <label><input type="radio" name="knMode" value="goal" data-k="knowledge.mode"><span>Sets a goal</span></label>
+          <label><input type="radio" name="knMode" value="known" data-k="knowledge.mode"><span>Marks it known</span></label>
+        </div>
+      </div>
+    </div>
+    <p class="hint" id="knTime"></p>
+    <p class="hint">Marking a science known also marks the route to it, so the highest science you hold in each lane is enough.</p>
+  </section>
+
+  <section class="card span2">
+    <div class="card-head">
+      <h2>Board</h2>
+      <p class="k-legend"><span><i class="known"></i>Known</span><span><i class="goal"></i>Goal</span><span><i class="need"></i>On the route</span></p>
+    </div>
+    <div class="k-board" id="knBoard"></div>
+    <p class="hint">A requirement names one rung. A higher rung in the same lane does not meet it, and any science that lights the rung does.</p>
+    <p class="hint" id="knRaceNote"></p>
+  </section>
+
+  <section class="card span2">
+    <div class="card-head">
+      <h2>Research order</h2>
+      <button type="button" class="ghost small" id="knClear" data-action="knClear">Clear goals</button>
+    </div>
+    <p class="empty" id="knOrderEmpty"></p>
+    <div class="table-wrap"><table class="detail-table" id="knOrder"></table></div>
+    <p class="hint" id="knSkipped"></p>
+  </section>
+
+</div>
+</div>
+
 <script src="odds.js"></script>
 <script src="odds-ui.js"></script>
 <script src="economy.js"></script>
 <script src="economy-ui.js"></script>
 <script src="attack-sim.js"></script>
 <script src="attack-sim-ui.js"></script>
+<script src="knowledge.js"></script>
+<script src="knowledge-ui.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

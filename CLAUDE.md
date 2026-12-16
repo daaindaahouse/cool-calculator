@@ -42,6 +42,8 @@ function in a comment so it can be re-checked.
 - `economy-ui.js`: the Economy simulator tab: building sliders and the income breakdowns.
 - `attack-sim.js`: what each attack type (normal, Massacre, Pillage) gives and costs from ratios, no DOM. Runs in Node for checks.
 - `attack-sim-ui.js`: the Attack simulator tab: ratio sliders, gains, morale, losses and its two charts (drawn by `odds-ui.js`).
+- `knowledge.js`: what each science needs and gives, what the rungs unlock, research time and the cheapest research order to a set of goals, no DOM. Runs in Node for checks.
+- `knowledge-ui.js`: the Knowledge planner tab: the four-lane board, goals and known sciences, and the research order.
 - `worker/`: Cloudflare Worker that stores shared SoPs.
 
-Game numbers live in constants at the top of `app.js`, `odds.js`, `economy.js` and `attack-sim.js`.
+Game numbers live in constants at the top of `app.js`, `odds.js`, `economy.js`, `attack-sim.js` and `knowledge.js`.
