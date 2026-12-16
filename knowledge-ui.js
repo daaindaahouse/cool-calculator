@@ -16,14 +16,18 @@
   // Unit unlocks are named after the race's own units once a race is picked.
   const UNIT_NAME = { Attack: 'Off', Thieves: 'Thieves', Magicians: 'Wizards', Elite: 'Elites' };
 
+  // Rungs are shown as I to V. The game prints them as the bit values 1, 2, 4, 8 and 16.
+  const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'];
+  const rungName = (lane, rung) => `${K.CATS[lane].short} ${ROMAN[rung]}`;
+
   let drawn = '';
 
-  /** "Mil 2 + Infra 3" for a requirement or a set of rungs, leaving out the category `skip`. */
+  /** "Mil II + Infra III" for a requirement or a set of rungs, leaving out the category `skip`. */
   function rungs(mask, skip = -1) {
     const out = [];
     mask.forEach((m, i) => {
       if (i === skip) return;
-      for (let bit = 1; bit <= 16; bit *= 2) if (m & bit) out.push(`${K.CATS[i].short} ${K.rungOf(bit)}`);
+      for (let bit = 1; bit <= 16; bit *= 2) if (m & bit) out.push(rungName(i, K.rungOf(bit)));
     });
     return out;
   }
@@ -105,7 +109,7 @@
       const lit = r.have[lane] & bit ? 'is-lit' : r.plan.after[lane] & bit ? 'will-lit' : '';
       if (!sciences.length && !unlocks.length) return `<div class="k-cell is-empty" style="--c:${lane + 1};--r:${rung + 1}"></div>`;
       return `<div class="k-cell ${lit}" style="--c:${lane + 1};--r:${rung + 1}">
-          <span class="k-rung" title="${K.CATS[lane].short} ${rung}">${rung}</span>
+          <span class="k-rung" title="${rungName(lane, rung)}">${ROMAN[rung]}</span>
           <div class="k-items">
             ${sciences.map((s) => scienceChip(s, r)).join('')}
             ${unlocks.length ? `<div class="k-unlocks">${unlocks.map((u) => unlockChip(u, r)).join('')}</div>` : ''}
@@ -141,10 +145,10 @@
   /** Rungs still dark below one the route lights, which is easy to miss on the way up a lane. */
   function skipped(r) {
     const out = [];
-    K.CATS.forEach((c, i) => {
+    K.CATS.forEach((_, i) => {
       const after = r.plan.after[i] & 31;
       const fresh = after & ~r.have[i];
-      for (let bit = 1; bit * 2 <= fresh; bit *= 2) if (!(after & bit) && (ASKED[i] & bit)) out.push(`${c.short} ${K.rungOf(bit)}`);
+      for (let bit = 1; bit * 2 <= fresh; bit *= 2) if (!(after & bit) && (ASKED[i] & bit)) out.push(rungName(i, K.rungOf(bit)));
     });
     return out;
   }
