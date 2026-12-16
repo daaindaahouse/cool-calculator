@@ -1,4 +1,4 @@
-/* The Magic, Thievery, Drain and Details tabs. Maths lives in odds.js; saved state, input binding and
+/* The Magic, Thievery and Drain tabs. Maths lives in odds.js; saved state, input binding and
  * tab switching live in app.js, which calls init/sync/action on each page below. */
 (() => {
   'use strict';
@@ -54,6 +54,48 @@
     cell.classList.toggle('is-skip', !applies);
     cell.querySelector('output').textContent = applies ? fmtChance(p) : '—';
     cell.querySelector('small').textContent = detail;
+  }
+
+  const fmtCount = (n) => (n ? n.toLocaleString('en-US') : '—');
+  const fmtDifficulty = (d) => (d > 0 ? '+' : d < 0 ? '−' : '') + Math.abs(d);
+
+  /** Fill a table from column definitions: [heading, cell text for a row, 'num' for right-aligned]. */
+  function fillTable(table, columns, rows) {
+    const head = table.createTHead().insertRow();
+    for (const [label, , cls] of columns) {
+      const th = document.createElement('th');
+      th.textContent = label;
+      if (cls) th.className = cls;
+      head.append(th);
+    }
+    const body = table.createTBody();
+    for (const row of rows) {
+      const tr = body.insertRow();
+      for (const [, text, cls] of columns) {
+        const td = tr.insertCell();
+        td.textContent = text(row) || '—';
+        if (cls) td.className = cls;
+      }
+    }
+  }
+
+  const SIZE_TABLE_RATIOS = [1, 0.75, 0.6, 0.5, 0.4, 0.25, 0.1];
+
+  /** The smaller-over-larger acres table, shared by Magic and Thievery. */
+  function fillSizeRows(body) {
+    for (const r of SIZE_TABLE_RATIOS) {
+      const tr = body.insertRow();
+      tr.insertCell().textContent = r === 1 ? `over ${O.SIZE_MOD_FULL_ABOVE * 100}%` : `${trim(r * 100)}%`;
+      tr.insertCell().textContent = fmtMult(O.sizeModifier(r)).slice(0, -1);
+    }
+  }
+
+  /** Size output and its note for an acres ratio (you/target). */
+  function fillSize(sizeSel, noteSel, acresInput) {
+    const acres = Math.max(0, Number(acresInput) || 0);
+    $(sizeSel).textContent = fmtMult(O.sizeModifier(acres)).slice(0, -1);
+    $(noteSel).textContent = `smaller ÷ larger ${trim(acres > 1 ? 1 / acres : acres, 3)}`;
+    return acres;
   }
 
   /* ------------------------------------------------------------------ *
@@ -216,21 +258,21 @@
     });
   }
 
-  /** Fill a page's "chance by ..." menu and draw its chart for whichever variable applies. */
-  function syncChart(pageId, pageState, variables, usable, evaluate, title) {
-    const select = $(`#${pageId}ChartVar`);
+  /** Fill a page's "chance by ..." menu and draw its chart for whichever variable applies. `ids` names the elements (#<el>ChartVar, ...) and the state path when a page has a second chart. */
+  function syncChart(pageId, pageState, variables, usable, evaluate, title, ids = { el: pageId, path: pageId }) {
+    const select = $(`#${ids.el}ChartVar`);
     if (!select.options.length) for (const v of variables) select.add(new Option(v.label, v.key));
     for (const opt of select.options) opt.disabled = !usable(variables.find((v) => v.key === opt.value));
     const variable = variables.find((v) => v.key === pageState.chartVar && usable(v)) || variables.find(usable);
     select.value = variable.key;
-    $(`#${pageId}ChartTitle`).textContent = `${title(variable)} by`;
-    drawChart($(`#${pageId}Chart`), {
+    $(`#${ids.el}ChartTitle`).textContent = `${title(variable)} by`;
+    drawChart($(`#${ids.el}Chart`), {
       ...curve(pageState, variable, (s) => evaluate(s, variable)),
       label: variable.label,
       title: title(variable),
       current: { x: Number(getIn(pageState, variable.key)) || 0, y: evaluate(pageState, variable) },
       pick: (x) => {
-        app.setPath(`${pageId}.${variable.key}`, Number(x.toFixed(variable.dp ?? 0)));
+        app.setPath(`${ids.path}.${variable.key}`, Number(x.toFixed(variable.dp ?? 0)));
         app.save();
         app.sync();
       },
@@ -259,6 +301,7 @@
     id: 'magic',
     defaults: () => ({
       spell: 'earthquake', ticks: 12, sentPct: 100, chartVar: 'them.wpa',
+      strength: { chartVar: 'acres', acres: 1, wpa: 1 },
       me: { race: '', wpa: 1, mana: 100, towers: 0, councilor: false },
       them: { race: '', wpa: 1, towers: 0, shield: { on: false, n: 1 }, arcane: { on: false, n: 1 }, reduce: { on: false, n: 1, str: 100 }, councilor: false },
       dispel: { self: false, sent: 100, str: 100, rowWiz: 100, rowStr: 100 },
@@ -272,6 +315,19 @@
         for (const s of O.SPELLS.filter((x) => x.kind === kind)) group.append(new Option(s.name, s.id));
         select.append(group);
       }
+
+      // getSubMana() never charges less than the minimum, whatever the spell's own figure.
+      const spellColumns = (last) => [
+        ['Spell', (s) => s.name + (s.kind === 'self' ? ' (self)' : '')],
+        ['Mana %', (s) => trim(Math.max(O.MIN_MANA_COST, s.mana)), 'num'],
+        ['Wiz/acre', (s) => trim(s.wiz), 'num'],
+        ['Duration', (s) => (s.type === 'lasting' ? 'Lasting' : 'Instant')],
+        ['Effect', (s) => s.effect],
+        last,
+      ];
+      fillTable($('#mgHostile'), spellColumns(['Scales with', (s) => s.scales]), O.SPELLS.filter((s) => s.kind === 'hostile'));
+      fillTable($('#mgFriendly'), spellColumns(['Max stack', (s) => (s.stack ? String(s.stack) : ''), 'num']), O.SPELLS.filter((s) => s.kind !== 'hostile'));
+      fillSizeRows($('#mgSizeRows'));
     },
 
     sync(state) {
@@ -339,6 +395,14 @@
       syncChart('magic', m, MAGIC_VARS, usable,
         (s, v) => (v.removal ? O.removalOdds(s.spell, s.dispel).p : O.magicOdds(s).cast),
         (v) => (v.removal ? 'Removal chance' : 'Success chance'));
+
+      // Size and strength reference
+      const sz = m.strength;
+      const acres = fillSize('#mgSize', '#mgSizeNote', sz.acres);
+      const strength = (friendly) => O.spellStrength({ myAcres: acres, theirAcres: 1, myWpa: sz.wpa, theirWpa: 1, friendly }).strength;
+      $('#mgStrHostile').textContent = fmtStrength(strength(false));
+      $('#mgStrFriendly').textContent = fmtStrength(strength(true));
+      syncChart('magicStr', sz, STRENGTH_VARS, () => true, (st) => strengthOf(st).strength, () => 'Strength', { el: 'magicStr', path: 'magic.strength' });
     },
   };
 
@@ -353,7 +417,7 @@
   const thieveryPage = {
     id: 'thievery',
     defaults: () => ({
-      op: 'spy-on-province',
+      op: 'spy-on-province', acres: 1,
       me: { race: '', tpa: 1, inns: 0, espionage: false, silence: { on: false, n: 1 }, councilor: false },
       them: { race: '', tpa: 1, inns: 0, alarm: { on: false, n: 1 }, arcane: { on: false, n: 1 }, councilor: false },
     }),
@@ -364,6 +428,16 @@
             <span class="op-name">${op.name}</span><span>${signed(op.difficulty)}</span><span>${op.influence}</span>
             <span class="meter"><i></i></span><output></output>
           </button>`).join('');
+
+      fillTable($('#thOpsTable'), [
+        ['Op', (o) => o.name],
+        ['Influence', (o) => String(o.influence), 'num'],
+        ['Difficulty', (o) => fmtDifficulty(o.difficulty), 'num'],
+        ['Smart Thieves', (o) => fmtCount(o.smart), 'num'],
+        ['Effect', (o) => o.effect],
+        ['Scales with', (o) => o.scales],
+      ], O.OPS);
+      fillSizeRows($('#thSizeRows'));
     },
 
     action(action, btn, state) {
@@ -404,6 +478,9 @@
       const title = `${r.op.name} chance`;
       $('#thieveryChartTitle').textContent = `${title} by TPA ratio`;
       drawChart($('#thieveryChart'), { lo: 0, hi, pts, label: RATIO_CHART.label, tipLabel: 'Ratio', title, current: { x: ratio, y: r.op.p } });
+
+      const acres = fillSize('#thSize', '#thSizeNote', t.acres);
+      $('#thKill').textContent = `${trim(O.assassinateRate(acres) * 100, 3)}%`;
     },
   };
 
@@ -510,87 +587,11 @@
     },
   };
 
-  /* ------------------------------------------------------------------ *
-   * Details
-   * ------------------------------------------------------------------ */
-
-  const fmtCount = (n) => (n ? n.toLocaleString('en-US') : '—');
-  const fmtDifficulty = (d) => (d > 0 ? '+' : d < 0 ? '−' : '') + Math.abs(d);
-
-  /** Fill a table from column definitions: [heading, cell text for a row, 'num' for right-aligned]. */
-  function fillTable(table, columns, rows) {
-    const head = table.createTHead().insertRow();
-    for (const [label, , cls] of columns) {
-      const th = document.createElement('th');
-      th.textContent = label;
-      if (cls) th.className = cls;
-      head.append(th);
-    }
-    const body = table.createTBody();
-    for (const row of rows) {
-      const tr = body.insertRow();
-      for (const [, text, cls] of columns) {
-        const td = tr.insertCell();
-        td.textContent = text(row) || '—';
-        if (cls) td.className = cls;
-      }
-    }
-  }
-
-  const SIZE_TABLE_RATIOS = [1, 0.75, 0.6, 0.5, 0.4, 0.25, 0.1];
-
-  const detailsPage = {
-    id: 'details',
-    defaults: () => ({ chartVar: 'acres', acres: 1, wpa: 1 }),
-
-    init() {
-      fillTable($('#dtOps'), [
-        ['Op', (o) => o.name],
-        ['Influence', (o) => String(o.influence), 'num'],
-        ['Difficulty', (o) => fmtDifficulty(o.difficulty), 'num'],
-        ['Smart Thieves', (o) => fmtCount(o.smart), 'num'],
-        ['Effect', (o) => o.effect],
-        ['Scales with', (o) => o.scales],
-      ], O.OPS);
-
-      // getSubMana() never charges less than the minimum, whatever the spell's own figure.
-      const spellColumns = (last) => [
-        ['Spell', (s) => s.name + (s.kind === 'self' ? ' (self)' : '')],
-        ['Mana %', (s) => trim(Math.max(O.MIN_MANA_COST, s.mana)), 'num'],
-        ['Wiz/acre', (s) => trim(s.wiz), 'num'],
-        ['Duration', (s) => (s.type === 'lasting' ? 'Lasting' : 'Instant')],
-        ['Effect', (s) => s.effect],
-        last,
-      ];
-      fillTable($('#dtHostile'), spellColumns(['Scales with', (s) => s.scales]), O.SPELLS.filter((s) => s.kind === 'hostile'));
-      fillTable($('#dtFriendly'), spellColumns(['Max stack', (s) => (s.stack ? String(s.stack) : ''), 'num']), O.SPELLS.filter((s) => s.kind !== 'hostile'));
-
-      for (const r of SIZE_TABLE_RATIOS) {
-        const tr = $('#dtSizeRows').insertRow();
-        tr.insertCell().textContent = r === 1 ? `over ${O.SIZE_MOD_FULL_ABOVE * 100}%` : `${trim(r * 100)}%`;
-        tr.insertCell().textContent = fmtMult(O.sizeModifier(r)).slice(0, -1);
-      }
-    },
-
-    sync(state) {
-      const d = state.details;
-      const acres = Math.max(0, Number(d.acres) || 0);
-      const ratio = acres > 1 ? 1 / acres : acres;
-      $('#dtSize').textContent = fmtMult(O.sizeModifier(acres)).slice(0, -1);
-      $('#dtSizeNote').textContent = `smaller ÷ larger ${trim(ratio, 3)}`;
-      $('#dtKill').textContent = `${trim(O.assassinateRate(acres) * 100, 3)}%`;
-      const strength = (friendly) => O.spellStrength({ myAcres: d.acres, theirAcres: 1, myWpa: d.wpa, theirWpa: 1, friendly }).strength;
-      $('#dtStrHostile').textContent = fmtStrength(strength(false));
-      $('#dtStrFriendly').textContent = fmtStrength(strength(true));
-      syncChart('details', d, STRENGTH_VARS, () => true, (st) => strengthOf(st).strength, () => 'Strength');
-    },
-  };
-
-  for (const page of [magicPage, thieveryPage, drainPage, detailsPage]) {
+  for (const page of [magicPage, thieveryPage, drainPage]) {
     const init = page.init;
     page.init = (api) => { app = api; init.call(page); };
   }
-  (window.TKoCPages ||= []).push(magicPage, thieveryPage, drainPage, detailsPage);
+  (window.TKoCPages ||= []).push(magicPage, thieveryPage, drainPage);
 
   // The chart is drawn to the pixel width it has, so redraw when that changes.
   let resizeQueued = false;

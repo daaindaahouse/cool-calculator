@@ -37,7 +37,7 @@ function in a comment so it can be re-checked.
 
 - `app.js`: page shell (tabs, saved state, input binding) and the Attack calculator.
 - `odds.js`: magic and thievery success maths, spell strength and Drain, no DOM. Runs in Node for checks.
-- `odds-ui.js`: the Magic, Thievery, Drain and Details tabs and their charts.
+- `odds-ui.js`: the Magic, Thievery and Drain tabs, their charts and the op and spell reference tables.
 - `economy.js`: income maths (gold, food, metal a tick from land use), no DOM. Runs in Node for checks.
 - `economy-ui.js`: the Economy simulator tab: building sliders and the income breakdowns.
 - `worker/`: Cloudflare Worker that stores shared SoPs.

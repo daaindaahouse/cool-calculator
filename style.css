@@ -595,7 +595,7 @@ button.op-row[aria-pressed="true"] .meter { background: var(--surface); }
   .b-next .meter { display: none; }
 }
 
-/* ---------- Details tab ---------- */
+/* ---------- Reference tables (Magic and Thievery) ---------- */
 
 .table-wrap { overflow-x: auto; }
 .detail-table { width: 100%; border-collapse: collapse; font-size: 13px; }

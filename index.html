@@ -30,7 +30,6 @@
   <button type="button" role="tab" data-action="page" data-page="thievery">Thievery calculator</button>
   <button type="button" role="tab" data-action="page" data-page="drain">Drain calculator</button>
   <button type="button" role="tab" data-action="page" data-page="economy">Economy simulator</button>
-  <button type="button" role="tab" data-action="page" data-page="details">Details</button>
 </nav>
 
 <div data-page-panel="attack">
@@ -488,6 +487,50 @@
     <div class="chart" id="magicChart"></div>
   </section>
 
+  <section class="card">
+    <div class="card-head"><h2>Size and strength</h2></div>
+    <div class="fields">
+      <label class="field">Acres ratio (you/target) <span class="unit-input"><input type="number" data-k="magic.strength.acres" min="0" step="0.05"></span></label>
+      <label class="field">WPA ratio (you/target) <span class="unit-input"><input type="number" data-k="magic.strength.wpa" min="0" step="0.05"></span></label>
+    </div>
+    <div class="eq plain">
+      <span class="eq-cell">Size <output id="mgSize"></output><small id="mgSizeNote"></small></span>
+      <span class="eq-cell">Str, hostile <output id="mgStrHostile"></output><small>&nbsp;</small></span>
+      <span class="eq-cell">Str, friendly <output id="mgStrFriendly"></output><small>doubled, max 100%</small></span>
+    </div>
+    <table class="detail-table narrow">
+      <thead><tr><th>Smaller ÷ larger acres</th><th>Size</th></tr></thead>
+      <tbody id="mgSizeRows"></tbody>
+    </table>
+    <p class="hint">Size is the same whether you hit up or down. Above 75% there is no penalty; at 75% it drops straight to ×0.90.</p>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2><label for="magicStrChartVar" id="magicStrChartTitle">Strength by</label> <select id="magicStrChartVar" data-k="magic.strength.chartVar"></select></h2>
+    </div>
+    <div class="chart" id="magicStrChart"></div>
+    <p class="hint">Hostile spell strength. Click the chart to use that value.</p>
+  </section>
+
+  <section class="card span2">
+    <div class="card-head"><h2>Hostile spells</h2></div>
+    <div class="table-wrap"><table class="detail-table" id="mgHostile"></table></div>
+    <ul class="notes">
+      <li>Undead targets are immune to Fear, Soul harvest and Doom.</li>
+      <li>Drain and Doom first act on the tick after the cast.</li>
+    </ul>
+  </section>
+
+  <section class="card span2">
+    <div class="card-head"><h2>Friendly and self spells</h2></div>
+    <div class="table-wrap"><table class="detail-table" id="mgFriendly"></table></div>
+    <ul class="notes">
+      <li>Str is doubled for friendly spells (max 100%), so these usually land at full value.</li>
+      <li>Resurrect's dead pool: when your units die in battle or to a spell or op, 50–90% of them go into the pool and the rest are gone for good. Each batch stays for 24 ticks. Units lost to exploring, starvation or overpopulation never enter it.</li>
+    </ul>
+  </section>
+
 </div>
 </div>
 
@@ -606,6 +649,33 @@
       <h2 id="thieveryChartTitle">Success chance by TPA ratio</h2>
     </div>
     <div class="chart" id="thieveryChart"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>Size</h2></div>
+    <div class="fields">
+      <label class="field">Acres ratio (you/target) <span class="unit-input"><input type="number" data-k="thievery.acres" min="0" step="0.05"></span></label>
+    </div>
+    <div class="eq plain">
+      <span class="eq-cell">Size <output id="thSize"></output><small id="thSizeNote"></small></span>
+      <span class="eq-cell">Assassinate Military <output id="thKill"></output><small>of soldiers, off, def</small></span>
+    </div>
+    <table class="detail-table narrow">
+      <thead><tr><th>Smaller ÷ larger acres</th><th>Size</th></tr></thead>
+      <tbody id="thSizeRows"></tbody>
+    </table>
+    <p class="hint">Size is the same whether you hit up or down. Above 75% there is no penalty; at 75% it drops straight to ×0.90.</p>
+  </section>
+
+  <section class="card span2">
+    <div class="card-head"><h2>Thievery ops</h2></div>
+    <div class="table-wrap"><table class="detail-table" id="thOpsTable"></table></div>
+    <ul class="notes">
+      <li>Assassinate Military applies the acres ratio on top of size, so it falls off fast: 0.8% at equal size, 0.64% at 80%, 0.26% at 50%.</li>
+      <li>1 in 4 successful Assassinate Military ops also costs you 3% of your own thieves.</li>
+      <li>A failed op loses up to 5% of your thieves (× their thieves ÷ yours, at most 1), plus 1.</li>
+      <li>Smart Thieves only changes that loss: when you have more thieves than the count shown, the loss is worked out on that count instead of all your thieves. Ops with no count get nothing from it, Rob Supplies included.</li>
+    </ul>
   </section>
 
 </div>
@@ -795,72 +865,6 @@
     <div class="card-head"><h2>Income bonuses</h2></div>
     <div class="eco-table" id="ecBonuses"></div>
     <p class="hint">Each bonus multiplies what the ones above it leave, so the total is more than their sum.</p>
-  </section>
-
-</div>
-</div>
-
-<!-- ======================= Details ======================= -->
-<div data-page-panel="details" hidden>
-<div class="grid">
-
-  <section class="card">
-    <div class="card-head">
-      <h2>Size and strength</h2>
-      <button type="button" class="ghost small" data-action="resetPage" data-page="details">Reset</button>
-    </div>
-    <div class="fields">
-      <label class="field">Acres ratio (you/target) <span class="unit-input"><input type="number" data-k="details.acres" min="0" step="0.05"></span></label>
-      <label class="field">WPA ratio (you/target) <span class="unit-input"><input type="number" data-k="details.wpa" min="0" step="0.05"></span></label>
-    </div>
-    <div class="eq plain">
-      <span class="eq-cell">Size <output id="dtSize"></output><small id="dtSizeNote"></small></span>
-      <span class="eq-cell">Assassinate Military <output id="dtKill"></output><small>of soldiers, off, def</small></span>
-      <span class="eq-cell">Str, hostile <output id="dtStrHostile"></output><small>&nbsp;</small></span>
-      <span class="eq-cell">Str, friendly <output id="dtStrFriendly"></output><small>doubled, max 100%</small></span>
-    </div>
-    <table class="detail-table narrow">
-      <thead><tr><th>Smaller ÷ larger acres</th><th>Size</th></tr></thead>
-      <tbody id="dtSizeRows"></tbody>
-    </table>
-    <p class="hint">Size is the same whether you hit up or down. Above 75% there is no penalty; at 75% it drops straight to ×0.90.</p>
-  </section>
-
-  <section class="card">
-    <div class="card-head">
-      <h2><label for="detailsChartVar" id="detailsChartTitle">Strength by</label> <select id="detailsChartVar" data-k="details.chartVar"></select></h2>
-    </div>
-    <div class="chart" id="detailsChart"></div>
-    <p class="hint">Hostile spell strength. Click the chart to use that value.</p>
-  </section>
-
-  <section class="card span2">
-    <div class="card-head"><h2>Thievery ops</h2></div>
-    <div class="table-wrap"><table class="detail-table" id="dtOps"></table></div>
-    <ul class="notes">
-      <li>Assassinate Military applies the acres ratio on top of size, so it falls off fast: 0.8% at equal size, 0.64% at 80%, 0.26% at 50%.</li>
-      <li>1 in 4 successful Assassinate Military ops also costs you 3% of your own thieves.</li>
-      <li>A failed op loses up to 5% of your thieves (× their thieves ÷ yours, at most 1), plus 1.</li>
-      <li>Smart Thieves only changes that loss: when you have more thieves than the count shown, the loss is worked out on that count instead of all your thieves. Ops with no count get nothing from it, Rob Supplies included.</li>
-    </ul>
-  </section>
-
-  <section class="card span2">
-    <div class="card-head"><h2>Hostile spells</h2></div>
-    <div class="table-wrap"><table class="detail-table" id="dtHostile"></table></div>
-    <ul class="notes">
-      <li>Undead targets are immune to Fear, Soul harvest and Doom.</li>
-      <li>Drain and Doom first act on the tick after the cast.</li>
-    </ul>
-  </section>
-
-  <section class="card span2">
-    <div class="card-head"><h2>Friendly and self spells</h2></div>
-    <div class="table-wrap"><table class="detail-table" id="dtFriendly"></table></div>
-    <ul class="notes">
-      <li>Str is doubled for friendly spells (max 100%), so these usually land at full value.</li>
-      <li>Resurrect's dead pool: when your units die in battle or to a spell or op, 50–90% of them go into the pool and the rest are gone for good. Each batch stays for 24 ticks. Units lost to exploring, starvation or overpopulation never enter it.</li>
-    </ul>
   </section>
 
 </div>
