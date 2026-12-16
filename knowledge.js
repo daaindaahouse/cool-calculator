@@ -1,5 +1,5 @@
 /* Knowledge for TKoC: what each science needs and gives, what the rungs unlock, and the
- * cheapest research order to reach a set of goals. No DOM in here, so it also runs in Node.
+ * shortest research order to reach a target. No DOM in here, so it also runs in Node.
  *
  * Every formula and number is re-derived from the game source. The file and function each
  * one comes from is named beside it so it can be re-checked. Paths are relative to
@@ -188,6 +188,16 @@
     return available(race).filter((s) => s.gives.every((g, i) => !g || (g & start[i]) !== 0)).map((s) => s.id);
   }
 
+  /** Science::canResearch(): what the research page offers now. Not yet known, offered to the race,
+   * and every requirement met by the rungs the known sciences light. */
+  function researchable(race, known) {
+    const pool = available(race);
+    const inPool = new Set(pool.map((s) => s.id));
+    const held = new Set([...known, ...startKnown(race)].filter((id) => inPool.has(id)));
+    const lv = levels(held);
+    return pool.filter((s) => !held.has(s.id) && reqOk(s.req, lv));
+  }
+
   /* ------------------------------------------------------------------ *
    * Research time
    * ------------------------------------------------------------------ */
@@ -212,19 +222,18 @@
    * ------------------------------------------------------------------ */
 
   /**
-   * The cheapest set of sciences to research, and an order to research them in, so that every
-   * goal is met. Costs are flat and only one science is researched at a time
+   * The set of sciences that takes the fewest ticks to research, and an order to research them
+   * in, so that every goal is met. Gold and metal break ties. Costs are flat and only one science is researched at a time
    * (Science::research()), so a route costs the sum of its sciences whatever the order.
    *
    *   race, docks  as for timeFactor()
    *   known        ids of sciences already researched
    *   goals        ids of sciences and unlocks to reach
-   *   by           'time' for fewest ticks, 'gold' for least gold and metal; the other breaks ties
    *
    * Returns { steps, ticks, gold, metal, blocked, have, after }: steps in research order,
    * blocked the goals this race can never reach, have and after the rungs held now and at the end.
    */
-  function plan({ race = '', docks = 0, known = [], goals = [], by = 'time' } = {}) {
+  function plan({ race = '', docks = 0, known = [], goals = [] } = {}) {
     const pool = available(race);
     const inPool = new Set(pool.map((s) => s.id));
     const factor = timeFactor(race, docks);
@@ -242,8 +251,8 @@
       else if (unlock) { if ((unlock.races && race && !unlock.races.includes(race)) || !reachable(unlock.req, pool)) blocked.push(goal); else wantReqs.push(unlock.req); }
     }
 
-    // One number to compare routes by: the main cost, with the other as a tie-break.
-    const weigh = (s) => (by === 'gold' ? (s.gold + s.metal) * 1e4 + ticksFor(s, factor) : ticksFor(s, factor) * 1e9 + s.gold + s.metal);
+    // One number to compare routes by: ticks, with gold and metal as the tie-break.
+    const weigh = (s) => ticksFor(s, factor) * 1e9 + s.gold + s.metal;
 
     let best = null;
     const seen = new Set();
@@ -305,7 +314,7 @@
 
   const api = {
     CATS, RUNGS, TOP, SCIENCES, SCIENCE_BY_ID, UNLOCKS, UNLOCK_BY_ID, RACE, DOCK_TIME, DOCK_CAP,
-    rungOf, levels, reqOk, available, startKnown, canReach, timeFactor, ticksFor, plan,
+    rungOf, levels, reqOk, available, startKnown, researchable, canReach, timeFactor, ticksFor, plan,
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

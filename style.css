@@ -660,15 +660,14 @@ button.op-row[aria-pressed="true"] .meter { background: var(--surface); }
 
 /* ---------- Knowledge planner ---------- */
 
-.verdict.know { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: 12px 24px; }
-.k-sub { font-size: 13px; color: var(--muted); }
+.verdict.know { grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: start; gap: 10px 14px; }
+.k-lamps { display: flex; gap: 4px; margin-top: 4px; }
 
 .k-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--muted); }
 .k-legend span { display: inline-flex; align-items: center; gap: 6px; }
 .k-legend i { width: 14px; height: 14px; border-radius: 4px; border: 1px solid var(--line); }
 .k-legend i.known { background: var(--good-soft); border-color: var(--good); }
-.k-legend i.goal { background: var(--def-soft); border-color: var(--series); box-shadow: inset 0 0 0 1px var(--series); }
-.k-legend i.need { background: var(--def-soft); border-color: var(--series); }
+.k-legend i.can { background: var(--def-soft); border-color: var(--series); }
 
 /* Four lanes side by side, one row a rung. The cells are written lane by lane and placed by
    --c and --r, so on a narrow screen they fall back into one column in lane order. */
@@ -701,8 +700,7 @@ button.op-row[aria-pressed="true"] .meter { background: var(--surface); }
   font-weight: 600;
   color: var(--muted);
 }
-.k-cell.is-lit .k-rung { background: var(--good-soft); border-color: var(--good); color: var(--good); }
-.k-cell.will-lit .k-rung { background: var(--def-soft); border-color: var(--series); color: var(--series); }
+.k-rung.is-lit { background: var(--good-soft); border-color: var(--good); color: var(--good); }
 .k-items { display: grid; align-content: start; gap: 6px; min-width: 0; }
 
 .k-sci {
@@ -717,39 +715,37 @@ button.op-row[aria-pressed="true"] .meter { background: var(--surface); }
 }
 .k-sci b { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .k-sci b i { font-style: normal; font-weight: 400; font-size: 12px; white-space: nowrap; }
+.k-sci small strong { color: var(--ink); }
 .k-sci:hover:not(:disabled) { border-color: var(--muted); }
-.k-sci.is-need, .k-sci.is-goal { background: var(--def-soft); border-color: var(--series); }
-.k-sci.is-goal { box-shadow: inset 0 0 0 1px var(--series); }
-.k-sci.is-need b, .k-sci.is-goal b { color: var(--series); }
-.k-sci.is-known { background: var(--good-soft); border-color: var(--good); }
+.k-sci.is-locked b { color: var(--muted); }
+.k-sci.is-can { background: var(--def-soft); border-color: var(--series); }
+.k-sci.is-can b { color: var(--series); }
+.k-sci.is-known { background: var(--good-soft); border-color: var(--good); opacity: 1; }
 .k-sci.is-known b { color: var(--good); }
 .k-sci.is-off { opacity: 0.45; }
 
 .k-unlocks { display: flex; flex-wrap: wrap; gap: 4px; }
 .k-un {
   padding: 1px 8px;
-  background: transparent;
   border: 1px solid var(--line);
   border-radius: 99px;
   font-size: 12px;
   color: var(--muted);
 }
 .k-un small { font-size: 11px; color: inherit; }
-.k-un:hover:not(:disabled) { color: var(--ink); border-color: var(--muted); }
-.k-un.is-need, .k-un.is-goal { background: var(--def-soft); border-color: var(--series); color: var(--series); }
-.k-un.is-goal { font-weight: 600; box-shadow: inset 0 0 0 1px var(--series); }
-.k-un.is-have { opacity: 1; border-color: var(--good); color: var(--good); }
+.k-un.is-have { border-color: var(--good); color: var(--good); }
 .k-un.is-off { opacity: 0.45; }
 
 .k-top { grid-template-columns: minmax(0, 1fr); border-bottom: 0; }
 .k-top .k-items { grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); align-items: center; gap: 6px 14px; }
 
+.k-gain span { display: block; color: var(--muted); }
+.k-gain span:first-child { color: var(--ink); }
 .k-sum td { font-weight: 700; }
-#knOrder td:first-child { white-space: normal; }
+#knNow td:first-child, #knRoute td:first-child { white-space: normal; }
 
 @media (max-width: 860px) {
-  .verdict.know { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-  .verdict.know .v-num { font-size: 17px; }
+  .verdict.know { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .k-board { grid-template-columns: minmax(0, 1fr); }
   .k-head, .k-cell { grid-column: auto; grid-row: auto; }
   .k-head { margin-top: 14px; }
