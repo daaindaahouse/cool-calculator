@@ -144,14 +144,28 @@
     return m;
   }
 
+  // Building bonuses add to each other before multiplying with the rest
+  // (Buildings::getEffect in Buildings.class.inc.php, Effect::getEffect in Effect.class.inc.php).
+  function attackBuildings(s) {
+    const parts = [['blacksmiths', 'Blacksmiths'], ['docks', 'Docks']]
+      .map(([id, label]) => ({ id, label, pct: clamp(s[id].pct, 0, CAPS[id]), active: s[id].on }));
+    const on = parts.filter((p) => p.active);
+    return {
+      id: 'buildings',
+      label: on.map((p) => p.label).join(' + '),
+      mult: 1 + on.reduce((sum, p) => sum + p.pct, 0) / 100,
+      active: on.length > 0,
+      parts,
+    };
+  }
+
   function attackFactors(s) {
     const race = RACE_BONUS[s.race]?.atk ?? 1;
     const know = knowledgeMult(s.knowledge, true);
     return [
       { id: 'race', label: s.race || 'Race', mult: race, active: race !== 1 },
       { id: 'knowledge', label: 'Knowledge', mult: know, active: know !== 1 },
-      { id: 'blacksmiths', label: 'Blacksmiths', mult: 1 + clamp(s.blacksmiths.pct, 0, CAPS.blacksmiths) / 100, active: s.blacksmiths.on },
-      { id: 'docks', label: 'Docks', mult: 1 + clamp(s.docks.pct, 0, CAPS.docks) / 100, active: s.docks.on },
+      attackBuildings(s),
       { id: 'enrage', label: 'Enrage', mult: PER_STACK.enrage ** clamp(s.enrage.n, 0, 99), active: s.enrage.on },
       { id: 'rufunka', label: 'Rufunka', mult: PER_STACK.rufunka ** clamp(s.rufunka.n, 0, 99), active: s.rufunka.on },
       { id: 'arrk', label: COUNCILORS.arrk.name, mult: COUNCILORS.arrk.mult, active: s.arrk && eligible('arrk', s.race) },
@@ -350,10 +364,11 @@
   }
 
   function fillFactors(side, r) {
-    for (const f of r.factors) {
+    // Parts of an additive factor show as percentages, since they are not multipliers of their own.
+    for (const f of r.factors.flatMap((x) => x.parts || [x])) {
       const el = $(`[data-f="${side}.${f.id}"]`);
       if (!el) continue;
-      el.textContent = f.active ? fmtMult(f.mult) : '—';
+      el.textContent = !f.active ? '—' : f.pct != null ? fmtPct(1 + f.pct / 100) : fmtMult(f.mult);
       el.classList.toggle('on', f.active);
     }
     const active = r.factors.filter((f) => f.active);
@@ -479,7 +494,8 @@
   function factorNote(s, f, isAtk) {
     switch (f.id) {
       case 'knowledge': return ['', 'LA', 'LA+MW', 'LA+MW+Theo'][Math.min(s.knowledge, isAtk ? 3 : 2)];
-      case 'blacksmiths': case 'docks': case 'walls': return `${f.label} ${trimNum((f.mult - 1) * 100, 1)}%`;
+      case 'buildings': return f.parts.filter((p) => p.active).map((p) => `${p.label} ${trimNum(p.pct, 1)}%`).join(' + ');
+      case 'walls': return `${f.label} ${trimNum((f.mult - 1) * 100, 1)}%`;
       case 'enrage': case 'rufunka': case 'shield': return `${f.label} ×${clamp(s[f.id].n, 0, 99)}`;
       case 'sopVar': return 'SOP ±10%';
       default: return f.label;
