@@ -634,3 +634,23 @@ button.op-row[aria-pressed="true"] .meter { background: var(--surface); }
   .card-head { flex-wrap: wrap; }
   .card-head .hint { margin: 0; }
 }
+
+/* ---------- Attack simulator ---------- */
+
+.sim-row {
+  display: grid;
+  grid-template-columns: minmax(130px, 1fr) minmax(120px, 3fr) 210px;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.sim-row:last-child { border-bottom: 0; }
+.sim-name { font-weight: 600; }
+.sim-row input[type="range"] { width: 100%; margin: 0; accent-color: var(--series); }
+.sim-row .unit-input input { font-weight: 600; }
+.sim-rows + .hint { margin-top: 10px; }
+@media (max-width: 860px) {
+  .sim-row { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; }
+  .sim-row input[type="range"] { grid-column: 1 / -1; grid-row: 2; }
+}

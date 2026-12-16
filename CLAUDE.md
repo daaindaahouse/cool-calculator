@@ -40,6 +40,8 @@ function in a comment so it can be re-checked.
 - `odds-ui.js`: the Magic, Thievery and Drain tabs, their charts and the op and spell reference tables.
 - `economy.js`: income maths (gold, food, metal a tick from land use), no DOM. Runs in Node for checks.
 - `economy-ui.js`: the Economy simulator tab: building sliders and the income breakdowns.
+- `attack-sim.js`: what each attack type (normal, Massacre, Pillage) gives and costs from ratios, no DOM. Runs in Node for checks.
+- `attack-sim-ui.js`: the Attack simulator tab: ratio sliders, gains, morale, losses and its two charts (drawn by `odds-ui.js`).
 - `worker/`: Cloudflare Worker that stores shared SoPs.
 
-Game numbers live in constants at the top of `app.js`, `odds.js` and `economy.js`.
+Game numbers live in constants at the top of `app.js`, `odds.js`, `economy.js` and `attack-sim.js`.

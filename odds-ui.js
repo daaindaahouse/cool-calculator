@@ -592,6 +592,8 @@
     page.init = (api) => { app = api; init.call(page); };
   }
   (window.TKoCPages ||= []).push(magicPage, thieveryPage, drainPage);
+  // Other tabs draw their charts with the same code.
+  window.TKoCChart = { drawChart };
 
   // The chart is drawn to the pixel width it has, so redraw when that changes.
   let resizeQueued = false;

@@ -26,6 +26,7 @@
 
 <nav class="pages" role="tablist" aria-label="Calculators">
   <button type="button" role="tab" data-action="page" data-page="attack">Attack calculator</button>
+  <button type="button" role="tab" data-action="page" data-page="attacksim">Attack simulator</button>
   <button type="button" role="tab" data-action="page" data-page="magic">Magic calculator</button>
   <button type="button" role="tab" data-action="page" data-page="thievery">Thievery calculator</button>
   <button type="button" role="tab" data-action="page" data-page="drain">Drain calculator</button>
@@ -328,6 +329,99 @@
   </section>
 
 </main>
+</div>
+
+<!-- ======================= Attack simulator ======================= -->
+<div data-page-panel="attacksim" hidden>
+<section class="verdict" id="asVerdict" aria-live="polite">
+  <div class="v-side atk">
+    <span class="v-label">Result</span>
+    <span class="v-num" id="asResult">Win</span>
+  </div>
+  <div class="v-mid">
+    <strong id="asGain">0%</strong>
+    <span id="asGainSub"></span>
+  </div>
+  <div class="v-side def">
+    <span class="v-label">Morale after</span>
+    <span class="v-num" id="asMoraleAfter">0%</span>
+  </div>
+</section>
+
+<div class="grid">
+
+  <section class="card span2">
+    <div class="card-head">
+      <h2>Attack</h2>
+      <div class="seg" role="radiogroup" aria-label="Attack type">
+        <label><input type="radio" name="asType" value="main" data-k="attacksim.type"><span>Normal</span></label>
+        <label><input type="radio" name="asType" value="massacre" data-k="attacksim.type"><span>Massacre</span></label>
+        <label><input type="radio" name="asType" value="pillage" data-k="attacksim.type"><span>Pillage</span></label>
+      </div>
+      <button type="button" class="ghost small" data-action="resetPage" data-page="attacksim">Reset</button>
+    </div>
+    <div class="sim-rows">
+      <div class="sim-row">
+        <span class="sim-name">Target acres</span>
+        <input type="range" data-k="attacksim.size" min="30" max="250" step="1" aria-label="Target acres, % of yours">
+        <span class="unit-input"><input type="number" data-k="attacksim.size" min="1" step="1" aria-label="Target acres, % of yours"><i>% of yours</i></span>
+      </div>
+      <div class="sim-row">
+        <span class="sim-name">Your attack</span>
+        <input type="range" data-k="attacksim.army" min="10" max="300" step="1" aria-label="Your attack, % of their defence">
+        <span class="unit-input"><input type="number" data-k="attacksim.army" min="0" step="1" aria-label="Your attack, % of their defence"><i>% of their defence</i></span>
+      </div>
+      <div class="sim-row" id="asGuardRow">
+        <span class="sim-name">Your sent defence</span>
+        <input type="range" data-k="attacksim.guard" min="0" max="500" step="5" aria-label="Your sent defence, % of their attack">
+        <span class="unit-input"><input type="number" data-k="attacksim.guard" min="0" step="5" aria-label="Your sent defence, % of their attack"><i>% of their attack</i></span>
+      </div>
+      <div class="sim-row">
+        <span class="sim-name">Your morale</span>
+        <input type="range" data-k="attacksim.morale" min="0" max="100" step="1" aria-label="Your morale">
+        <span class="unit-input"><input type="number" data-k="attacksim.morale" min="0" step="1" aria-label="Your morale"><i>%</i></span>
+      </div>
+    </div>
+    <p class="hint">Attack and defence are the final points, after morale and bonuses. Sent defence under 100% of their attack counts as 100%.</p>
+    <p class="hint" id="asArmyNote"></p>
+    <p class="hint warn" id="asWarn"></p>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>Gains</h2></div>
+    <div class="eq plain" id="asGainCells"></div>
+    <p class="hint" id="asGainNote"></p>
+    <p class="hint" id="asGold"></p>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>Morale and time</h2></div>
+    <div class="eq plain" id="asMoraleCells"></div>
+  </section>
+
+  <section class="card span2">
+    <div class="card-head">
+      <h2>Losses</h2>
+      <p class="hint">Share of each stack, lowest to highest roll.</p>
+    </div>
+    <div class="table-wrap"><table class="detail-table" id="asLosses"></table></div>
+    <p class="hint" id="asLossNote"></p>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2 id="asSizeChartTitle">By target acres</h2>
+      <p class="hint">Click a chart to use that value.</p>
+    </div>
+    <div class="chart" id="asSizeChart"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2 id="asArmyChartTitle">By your attack</h2></div>
+    <div class="chart" id="asArmyChart"></div>
+  </section>
+
+</div>
 </div>
 
 <!-- ======================= Magic ======================= -->
@@ -874,6 +968,8 @@
 <script src="odds-ui.js"></script>
 <script src="economy.js"></script>
 <script src="economy-ui.js"></script>
+<script src="attack-sim.js"></script>
+<script src="attack-sim-ui.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
