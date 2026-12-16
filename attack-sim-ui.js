@@ -67,7 +67,12 @@
     const gain = GAIN[r.type];
     // A normal attack that loses takes nothing at any size, so its size chart shows what a win would take.
     const ifWin = r.type === 'main' && !r.win;
+    // Against your attack a normal attack is only a step at 100%, so that chart is left out.
+    const stepOnly = r.type === 'main';
+    $('#asArmyChartCard').hidden = stepOnly;
+    $('#asSizeChartCard').classList.toggle('span2', stepOnly);
     for (const [key, label, step] of [['size', 'Target acres, % of yours', 1], ['army', 'Your attack, % of their defence', 2]]) {
+      if (key === 'army' && stepOnly) continue;
       const [lo, hi] = RANGE[key];
       const base = key === 'size' && ifWin ? { ...a, army: 101 } : a;
       const at = (x) => gain.value(S.simulate(read({ ...base, [key]: x })));

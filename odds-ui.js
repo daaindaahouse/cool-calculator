@@ -57,27 +57,6 @@
   }
 
   const fmtCount = (n) => (n ? n.toLocaleString('en-US') : '—');
-  const fmtDifficulty = (d) => (d > 0 ? '+' : d < 0 ? '−' : '') + Math.abs(d);
-
-  /** Fill a table from column definitions: [heading, cell text for a row, 'num' for right-aligned]. */
-  function fillTable(table, columns, rows) {
-    const head = table.createTHead().insertRow();
-    for (const [label, , cls] of columns) {
-      const th = document.createElement('th');
-      th.textContent = label;
-      if (cls) th.className = cls;
-      head.append(th);
-    }
-    const body = table.createTBody();
-    for (const row of rows) {
-      const tr = body.insertRow();
-      for (const [, text, cls] of columns) {
-        const td = tr.insertCell();
-        td.textContent = text(row) || '—';
-        if (cls) td.className = cls;
-      }
-    }
-  }
 
   const SIZE_TABLE_RATIOS = [1, 0.75, 0.6, 0.5, 0.4, 0.25, 0.1];
 
@@ -297,6 +276,14 @@
     { key: 'dispel.sent', label: 'Wizards sent', removal: true, needs: 'removal', range: (s) => [0, Math.max(10, Math.ceil(Math.max(3 * s.dispel.rowWiz, 1.5 * s.dispel.sent)))] },
   ];
 
+  // Shown under the picked spell when they apply to it.
+  const SPELL_NOTES = [
+    { when: (s) => ['fear', 'soul-harvest', 'doom'].includes(s.id), text: 'Undead targets are immune.' },
+    { when: (s) => ['drain', 'doom'].includes(s.id), text: 'First acts on the tick after the cast.' },
+    { when: (s) => s.kind !== 'hostile' && /^Str/.test(s.scales || ''), text: 'Str is doubled for friendly spells (max 100%), so this usually lands at full value.' },
+    { when: (s) => s.id === 'resurrect', text: 'The dead pool: when your units die in battle or to a spell or op, 50–90% of them go into the pool and the rest are gone for good. Each batch stays for 24 ticks. Units lost to exploring, starvation or overpopulation never enter it.' },
+  ];
+
   const magicPage = {
     id: 'magic',
     defaults: () => ({
@@ -316,17 +303,6 @@
         select.append(group);
       }
 
-      // getSubMana() never charges less than the minimum, whatever the spell's own figure.
-      const spellColumns = (last) => [
-        ['Spell', (s) => s.name + (s.kind === 'self' ? ' (self)' : '')],
-        ['Mana %', (s) => trim(Math.max(O.MIN_MANA_COST, s.mana)), 'num'],
-        ['Wiz/acre', (s) => trim(s.wiz), 'num'],
-        ['Duration', (s) => (s.type === 'lasting' ? 'Lasting' : 'Instant')],
-        ['Effect', (s) => s.effect],
-        last,
-      ];
-      fillTable($('#mgHostile'), spellColumns(['Scales with', (s) => s.scales]), O.SPELLS.filter((s) => s.kind === 'hostile'));
-      fillTable($('#mgFriendly'), spellColumns(['Max stack', (s) => (s.stack ? String(s.stack) : ''), 'num']), O.SPELLS.filter((s) => s.kind !== 'hostile'));
       fillSizeRows($('#mgSizeRows'));
     },
 
@@ -352,7 +328,13 @@
         `${kind[0].toUpperCase()}${kind.slice(1)}, ${spell.type === 'lasting' ? 'lasting' : 'instant'}`,
         Number.isFinite(r.cost) ? `${r.cost}% mana` : 'no wizards sent',
         spell.races ? `${spell.races.join(', ')} only` : 'any race',
-      ].join(' · ');
+        `${trim(spell.wiz)} wiz/acre`,
+        spell.stack && `max stack ${spell.stack}`,
+      ].filter(Boolean).join(' · ');
+      $('#mgSpellEffect').textContent = spell.effect + (spell.scales ? `. Scales with: ${spell.scales}.` : '');
+      const notes = SPELL_NOTES.filter((n) => n.when(spell)).map((n) => n.text);
+      $('#mgSpellNotes').hidden = !notes.length;
+      $('#mgSpellNotes').replaceChildren(...notes.map((text) => Object.assign(document.createElement('li'), { textContent: text })));
       $('#mgWarn').textContent = O.magicWarnings(m).join(' ');
 
       raceLabel('#mgMeRaceLabel', m.me.race, r.chanceFactors);
@@ -423,20 +405,12 @@
     }),
 
     init() {
-      $('#thOps').innerHTML = '<div class="op-row op-head"><span>Operation</span><span>Difficulty</span><span>Influence</span><span></span><span>Chance</span></div>'
+      $('#thOps').innerHTML = '<div class="op-row op-head"><span>Operation</span><span>Difficulty</span><span>Influence</span><span>Smart Thieves</span><span></span><span>Chance</span></div>'
         + O.OPS.map((op) => `<button type="button" class="op-row" data-action="pickOp" data-op="${op.id}">
-            <span class="op-name">${op.name}</span><span>${signed(op.difficulty)}</span><span>${op.influence}</span>
+            <span class="op-name">${op.name}</span><span>${signed(op.difficulty)}</span><span>${op.influence}</span><span>${fmtCount(op.smart)}</span>
             <span class="meter"><i></i></span><output></output>
+            <span class="op-effect">${op.effect}${op.scales ? `. Scales with: ${op.scales}` : ''}</span>
           </button>`).join('');
-
-      fillTable($('#thOpsTable'), [
-        ['Op', (o) => o.name],
-        ['Influence', (o) => String(o.influence), 'num'],
-        ['Difficulty', (o) => fmtDifficulty(o.difficulty), 'num'],
-        ['Smart Thieves', (o) => fmtCount(o.smart), 'num'],
-        ['Effect', (o) => o.effect],
-        ['Scales with', (o) => o.scales],
-      ], O.OPS);
       fillSizeRows($('#thSizeRows'));
     },
 

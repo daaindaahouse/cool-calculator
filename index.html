@@ -408,7 +408,7 @@
     <p class="hint" id="asLossNote"></p>
   </section>
 
-  <section class="card">
+  <section class="card" id="asSizeChartCard">
     <div class="card-head">
       <h2 id="asSizeChartTitle">By target acres</h2>
       <p class="hint">Click a chart to use that value.</p>
@@ -416,7 +416,7 @@
     <div class="chart" id="asSizeChart"></div>
   </section>
 
-  <section class="card">
+  <section class="card" id="asArmyChartCard">
     <div class="card-head"><h2 id="asArmyChartTitle">By your attack</h2></div>
     <div class="chart" id="asArmyChart"></div>
   </section>
@@ -454,6 +454,8 @@
       <label class="field">Wizards sent <span class="unit-input"><input type="number" data-k="magic.sentPct" min="0" max="1000" step="5"><i>% of recommended</i></span></label>
     </div>
     <p class="info" id="mgSpellInfo"></p>
+    <p class="spell-effect" id="mgSpellEffect"></p>
+    <ul class="notes" id="mgSpellNotes"></ul>
     <p class="hint warn" id="mgWarn"></p>
   </section>
 
@@ -607,24 +609,6 @@
     <p class="hint">Hostile spell strength. Click the chart to use that value.</p>
   </section>
 
-  <section class="card span2">
-    <div class="card-head"><h2>Hostile spells</h2></div>
-    <div class="table-wrap"><table class="detail-table" id="mgHostile"></table></div>
-    <ul class="notes">
-      <li>Undead targets are immune to Fear, Soul harvest and Doom.</li>
-      <li>Drain and Doom first act on the tick after the cast.</li>
-    </ul>
-  </section>
-
-  <section class="card span2">
-    <div class="card-head"><h2>Friendly and self spells</h2></div>
-    <div class="table-wrap"><table class="detail-table" id="mgFriendly"></table></div>
-    <ul class="notes">
-      <li>Str is doubled for friendly spells (max 100%), so these usually land at full value.</li>
-      <li>Resurrect's dead pool: when your units die in battle or to a spell or op, 50–90% of them go into the pool and the rest are gone for good. Each batch stays for 24 ticks. Units lost to exploring, starvation or overpopulation never enter it.</li>
-    </ul>
-  </section>
-
 </div>
 </div>
 
@@ -736,6 +720,12 @@
   <section class="card span2">
     <div class="card-head"><h2>Operations</h2></div>
     <div class="ops" id="thOps"></div>
+    <ul class="notes">
+      <li>Assassinate Military applies the acres ratio on top of size, so it falls off fast: 0.8% at equal size, 0.64% at 80%, 0.26% at 50%.</li>
+      <li>1 in 4 successful Assassinate Military ops also costs you 3% of your own thieves.</li>
+      <li>A failed op loses up to 5% of your thieves (× their thieves ÷ yours, at most 1), plus 1.</li>
+      <li>Smart Thieves only changes that loss: when you have more thieves than the count shown, the loss is worked out on that count instead of all your thieves. Ops with no count get nothing from it, Rob Supplies included.</li>
+    </ul>
   </section>
 
   <section class="card span2">
@@ -759,17 +749,6 @@
       <tbody id="thSizeRows"></tbody>
     </table>
     <p class="hint">Size is the same whether you hit up or down. Above 75% there is no penalty; at 75% it drops straight to ×0.90.</p>
-  </section>
-
-  <section class="card span2">
-    <div class="card-head"><h2>Thievery ops</h2></div>
-    <div class="table-wrap"><table class="detail-table" id="thOpsTable"></table></div>
-    <ul class="notes">
-      <li>Assassinate Military applies the acres ratio on top of size, so it falls off fast: 0.8% at equal size, 0.64% at 80%, 0.26% at 50%.</li>
-      <li>1 in 4 successful Assassinate Military ops also costs you 3% of your own thieves.</li>
-      <li>A failed op loses up to 5% of your thieves (× their thieves ÷ yours, at most 1), plus 1.</li>
-      <li>Smart Thieves only changes that loss: when you have more thieves than the count shown, the loss is worked out on that count instead of all your thieves. Ops with no count get nothing from it, Rob Supplies included.</li>
-    </ul>
   </section>
 
 </div>

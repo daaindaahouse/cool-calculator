@@ -120,7 +120,7 @@
   // killed. thieveryEffect() multiplies it by the acres ratio and then by sizeModifier().
   const ASSASSINATE_RATE = 0.008;
 
-  /* Details tab. What each op and spell does when it works, in the words shown on the page.
+  /* What each op and spell does when it works, in the words shown on the Thievery and Magic tabs.
    * Sources: thieveryEffect() in thievery/<Op>.class.inc.php, spellEffect() and the add...()
    * getters in magic/<Spell>Spell.class.inc.php, and the Part 5 tables of CODE_INDEX.md. */
 
