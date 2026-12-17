@@ -27,10 +27,17 @@
   const COUNCILORS = {
     alustriel: { name: 'Lady Alustriel', races: LIGHT_RACES, magicChance: 10, magicProtection: 10 },
     raistlin: { name: 'Raistlin Jamere', races: DARK_RACES, magicChance: 10 },
-    shadow: { name: 'Melangult the Shadow', races: LIGHT_RACES, thieveryOff: 25 },
+    shadow: { name: 'Melangult the Shadow', races: LIGHT_RACES, thieveryOff: 25, thieveryLoss: -30 },
     goliath: { name: 'Goliath', races: DARK_RACES, thieveryDef: 10 },
   };
   const ESPIONAGE_OFF = 25; // sciences/EspionageScience
+  // Thieves lost on a failed op. thievery/ThieveryBase.class.inc.php thieveryFailure():
+  // floor(lossMod * min(1, their thieves / yours) * 5% * thieves) + 1, where thieves is the
+  // op's Smart Thieves count instead of all yours when you have the science and more than it.
+  const FAIL_LOSS_SHARE = 0.05;
+  const FAIL_LOSS_FLAT = 1;
+  const RACE_THIEVERY_LOSS = { Human: -25 }; // race/HumanRace addThieveryLoss()
+  const COVERT_OPS_LOSS = -30; // sciences/CovertOperationsScience
   // Lasting spells, percent per stack at full strength. magic/*Spell.class.inc.php
   const SPELL_PCT = { magicShield: 25, arcaneMagic: 15, reduceMagic: -25, silence: 20, alarm: 20, arcaneThievery: 15 };
 
@@ -444,6 +451,33 @@
    * each TPA already multiplied by its side's modifiers (Province::getTpa()).
    * Dividing through by targetTpa, only the ratio of the two modded TPAs matters.
    */
+  function thieveryLossFactors(me) {
+    const c = councilorFor(me.race, ['shadow']);
+    return [
+      raceFactor(me.race, RACE_THIEVERY_LOSS),
+      { id: 'covert', label: 'Covert Operations', mult: pct(COVERT_OPS_LOSS), active: !!me.covert },
+      { id: 'councilor', label: c ? c.name : 'Councilor', mult: pct(c ? c.thieveryLoss : 0), active: !!(c && me.councilor) },
+    ];
+  }
+
+  /**
+   * Thieves lost on a failure, from thieveryFailure(). The ratio uses raw thief counts, so it is
+   * worked out from the unmodded TPAs and the acres ratio (you / target). Without Smart Thieves the
+   * loss is `share` of all your thieves plus one; with it, ops that have a count lose at most
+   * `count` thieves (that share of the count, plus one) once you have more thieves than the count.
+   */
+  function failLoss(t, lossMult) {
+    const myTpa = num(t.me.tpa);
+    const acres = num(t.acres);
+    const ratio = myTpa > 0 && acres > 0 ? Math.min(1, num(t.them.tpa) / myTpa / acres) : 1;
+    const share = lossMult * ratio * FAIL_LOSS_SHARE;
+    return (op) => ({
+      share,
+      flat: FAIL_LOSS_FLAT,
+      cap: t.me.smart && op.smart ? Math.floor(share * op.smart) + FAIL_LOSS_FLAT : null,
+    });
+  }
+
   function opChance(myTpa, theirTpa, difficulty) {
     if (!(myTpa + theirTpa > 0)) return 0;
     const target = myTpa * pct(difficulty) / (myTpa + theirTpa) * ROLL_SIDES;
@@ -457,9 +491,12 @@
     const def = product(defFactors);
     const myTpa = Math.max(0, num(t.me.tpa)) * off;
     const theirTpa = Math.max(0, num(t.them.tpa)) * def;
-    const ops = OPS.map((op) => ({ ...op, p: opChance(myTpa, theirTpa, op.difficulty) }));
+    const lossFactors = thieveryLossFactors(t.me);
+    const lossMult = clampFactor(product(lossFactors));
+    const lossOf = failLoss(t, lossMult);
+    const ops = OPS.map((op) => ({ ...op, p: opChance(myTpa, theirTpa, op.difficulty), loss: lossOf(op) }));
     const op = ops.find((o) => o.id === t.op) || ops[0];
-    return { off, def, offFactors, defFactors, myTpa, theirTpa, ops, op };
+    return { off, def, offFactors, defFactors, lossFactors, lossMult, myTpa, theirTpa, ops, op };
   }
 
   const api = {

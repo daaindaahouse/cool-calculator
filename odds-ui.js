@@ -400,14 +400,14 @@
     id: 'thievery',
     defaults: () => ({
       op: 'spy-on-province', acres: 1,
-      me: { race: '', tpa: 1, inns: 0, espionage: false, silence: { on: false, n: 1 }, councilor: false },
+      me: { race: '', tpa: 1, inns: 0, espionage: false, silence: { on: false, n: 1 }, councilor: false, covert: false, smart: false },
       them: { race: '', tpa: 1, inns: 0, alarm: { on: false, n: 1 }, arcane: { on: false, n: 1 }, councilor: false },
     }),
 
     init() {
-      $('#thOps').innerHTML = '<div class="op-row op-head"><span>Operation</span><span>Difficulty</span><span>Influence</span><span>Smart Thieves</span><span></span><span>Chance</span></div>'
+      $('#thOps').innerHTML = '<div class="op-row op-head"><span>Operation</span><span>Difficulty</span><span>Influence</span><span>Smart Thieves</span><span>Loss at fail</span><span></span><span>Chance</span></div>'
         + O.OPS.map((op) => `<button type="button" class="op-row" data-action="pickOp" data-op="${op.id}">
-            <span class="op-name">${op.name}</span><span>${signed(op.difficulty)}</span><span>${op.influence}</span><span>${fmtCount(op.smart)}</span>
+            <span class="op-name">${op.name}</span><span>${signed(op.difficulty)}</span><span>${op.influence}</span><span>${fmtCount(op.smart)}</span><span class="op-loss"></span>
             <span class="meter"><i></i></span><output></output>
             <span class="op-effect">${op.effect}${op.scales ? `. Scales with: ${op.scales}` : ''}</span>
           </button>`).join('');
@@ -435,12 +435,16 @@
       councilorRow('#thThemCouncilorRow', '#thThemCouncilorName', O.councilorFor(t.them.race, ['goliath']));
       fillFactors('thievery.me', r.offFactors, '#thMeTotal', '#thMeList');
       fillFactors('thievery.them', r.defFactors, '#thThemTotal', '#thThemList');
+      raceLabel('#thLossRaceLabel', t.me.race, r.lossFactors);
+      fillFactors('thievery.loss', r.lossFactors, '#thLossTotal', '#thLossList');
 
       for (const op of r.ops) {
         const row = $(`#thOps [data-op="${op.id}"]`);
         row.setAttribute('aria-pressed', op.id === r.op.id);
         row.querySelector('output').textContent = fmtChance(op.p);
         row.querySelector('.meter i').style.width = `${op.p * 100}%`;
+        const l = op.loss;
+        row.querySelector('.op-loss').innerHTML = l.cap != null ? `≤ ${fmtCount(l.cap)}` : `${trim(l.share * 100)}%<small> + ${l.flat}</small>`;
       }
 
       const ratio = r.theirTpa > 0 ? r.myTpa / r.theirTpa : Infinity;

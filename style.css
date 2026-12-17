@@ -483,7 +483,7 @@ button { cursor: pointer; }
 .ops { display: grid; }
 .op-row {
   display: grid;
-  grid-template-columns: minmax(150px, 1.4fr) 76px 76px 76px minmax(60px, 3fr) 64px;
+  grid-template-columns: minmax(150px, 1fr) 76px 76px 76px 96px 40px 64px;
   align-items: center;
   gap: 2px 12px;
   padding: 6px 8px;
@@ -630,9 +630,10 @@ button.op-row[aria-pressed="true"] .meter { background: var(--surface); }
   .v-num { font-size: 22px; }
   .eq-cell.final { margin-left: 0; }
   .unit { grid-template-columns: minmax(0, 1fr) 46px 92px 70px; gap: 8px; }
-  .op-row { grid-template-columns: minmax(0, 1fr) 44px 44px 48px 60px; gap: 2px 8px; }
-  .op-row .meter, .op-head > :nth-child(5) { display: none; }
-  .op-head { letter-spacing: 0; }
+  .op-row { grid-template-columns: minmax(0, 1fr) 30px 30px 40px 44px 46px; gap: 2px 6px; padding-inline: 4px; }
+  .op-loss small { display: none; }
+  .op-row .meter, .op-head > :nth-child(6) { display: none; }
+  .op-head { letter-spacing: 0; font-size: 9px; }
   .row { flex-wrap: wrap; }
   .card-head { flex-wrap: wrap; }
   .card-head .hint { margin: 0; }

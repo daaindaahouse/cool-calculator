@@ -674,6 +674,26 @@
       <output id="thMeTotal">+0.0%</output>
       <p id="thMeList"></p>
     </div>
+
+    <h3>Thief losses</h3>
+    <div class="row static">
+      <span id="thLossRaceLabel">No race selected</span>
+      <output data-of="thievery.loss.race">—</output>
+    </div>
+    <div class="row">
+      <label class="check"><input type="checkbox" data-k="thievery.me.covert"><span>Covert Operations</span></label>
+      <small>−30%</small>
+      <output data-of="thievery.loss.covert">—</output>
+    </div>
+    <div class="row">
+      <label class="check"><input type="checkbox" data-k="thievery.me.smart"><span>Smart Thieves</span></label>
+    </div>
+
+    <div class="total">
+      <span>Thief losses</span>
+      <output id="thLossTotal">+0.0%</output>
+      <p id="thLossList"></p>
+    </div>
   </section>
 
   <section class="card def">
@@ -724,8 +744,8 @@
     <ul class="notes">
       <li>Assassinate Military applies the acres ratio on top of size, so it falls off fast: 0.8% at equal size, 0.64% at 80%, 0.26% at 50%.</li>
       <li>1 in 4 successful Assassinate Military ops also costs you 3% of your own thieves.</li>
-      <li>A failed op loses up to 5% of your thieves (× their thieves ÷ yours, at most 1), plus 1.</li>
-      <li>Smart Thieves only changes that loss: when you have more thieves than the count shown, the loss is worked out on that count instead of all your thieves. Ops with no count get nothing from it, Rob Supplies included.</li>
+      <li>Loss at fail is a share of your thieves, plus 1: 5% × their thieves ÷ yours (at most 1) × your loss modifier. Thief counts come from the TPAs and the acres ratio under Size.</li>
+      <li>With Smart Thieves ticked, ops with a count show the most you can lose in thieves: the share is taken of that count once you have more thieves than it. Ops with no count get nothing from it, Rob Supplies included.</li>
     </ul>
   </section>
 
