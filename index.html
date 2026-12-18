@@ -772,6 +772,25 @@
     <p class="hint">Size is the same whether you hit up or down. Above 75% there is no penalty; at 75% it drops straight to ×0.90.</p>
   </section>
 
+  <section class="card">
+    <div class="card-head">
+      <h2>Their TPA from a failed op</h2>
+      <button type="button" class="ghost small" id="thFindUse" data-action="useFoundTpa">Set their TPA</button>
+    </div>
+    <div class="fields">
+      <label class="field">Thieves lost <span class="unit-input"><input type="number" data-k="thievery.find.lost" min="0" step="1"></span></label>
+      <label class="field">Your thieves, before the op <span class="unit-input"><input class="wide" type="number" data-k="thievery.find.thieves" min="0" step="1"></span></label>
+      <label class="field">Their acres <span class="unit-input"><input class="wide" type="number" data-k="thievery.find.acres" min="0" step="1"></span></label>
+    </div>
+    <div class="eq plain">
+      <span class="eq-cell final">Their TPA, modded <output id="thFindMod">—</output><small id="thFindModNote"></small></span>
+      <span class="eq-cell">Their TPA, raw <output id="thFindRaw">—</output><small></small></span>
+      <span class="eq-cell">Their thieves <output id="thFindThieves">—</output><small id="thFindBase"></small></span>
+    </div>
+    <p class="hint warn" id="thFindWarn"></p>
+    <p class="hint">Uses the op picked under Operations, your loss modifiers and Smart Thieves, and their defence modifiers. Set their TPA puts the middle of the raw range in their TPA box, or the floor when there is no top.</p>
+  </section>
+
 </div>
 </div>
 

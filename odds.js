@@ -478,6 +478,51 @@
     });
   }
 
+  /**
+   * thieveryFailure() run backwards: which target thief counts give exactly `lost`.
+   * The loss is floor(lossMult * (min(1, theirs / yours) * 5% * base)) + 1, with base your thieves,
+   * or the op's Smart Thieves count when you have the science and more thieves than it. Counts are
+   * whole, so the forward sum is bisected in the game's own order of operations rather than solved
+   * by algebra. A target with no thieves at all also gives a loss of 1. At the largest possible
+   * loss the ratio has hit its cap of 1, so there is only a floor: `hi` is Infinity.
+   */
+  function thievesFromLoss({ lost, thieves, lossMult, smartCount }) {
+    const mine = Math.max(1, Math.floor(num(thieves)));
+    const base = smartCount > 0 && smartCount < mine ? smartCount : mine;
+    const lossAt = (theirs) => Math.floor(lossMult * (Math.min(1, theirs / mine) * FAIL_LOSS_SHARE * base)) + FAIL_LOSS_FLAT;
+    const max = lossAt(mine);
+    const want = Math.floor(num(lost));
+    const out = { max, base, smart: base !== mine };
+    if (want < FAIL_LOSS_FLAT || want > max) return { ...out, ok: false };
+    // lossAt() never falls as their thieves rise, and rises by less than 1 a thief.
+    const firstAt = (loss) => {
+      let lo = 0;
+      let hi = mine;
+      while (lo < hi) {
+        const mid = Math.floor((lo + hi) / 2);
+        if (lossAt(mid) >= loss) hi = mid; else lo = mid + 1;
+      }
+      return lo;
+    };
+    return { ...out, ok: true, lo: firstAt(want), hi: want === max ? Infinity : firstAt(want + 1) - 1 };
+  }
+
+  /**
+   * Their TPA from one failed op: the thief range from thievesFromLoss() over their acres, raw
+   * and then times their thievery defence, which is what Province::getTpa() feeds the success roll.
+   * `ready` is false until a loss, your thieves and their acres are all filled in.
+   */
+  function tpaFromLoss(find, { lossMult, def, smartCount }) {
+    const f = find || {};
+    const acres = Math.max(0, num(f.acres));
+    const ready = num(f.lost) >= FAIL_LOSS_FLAT && num(f.thieves) >= 1 && acres > 0;
+    if (!ready) return { ready, ok: false };
+    const thieves = thievesFromLoss({ lost: f.lost, thieves: f.thieves, lossMult, smartCount });
+    if (!thieves.ok) return { ...thieves, ready };
+    const raw = { lo: thieves.lo / acres, hi: thieves.hi / acres };
+    return { ...thieves, ready, thieves: { lo: thieves.lo, hi: thieves.hi }, raw, modded: { lo: raw.lo * def, hi: raw.hi * def } };
+  }
+
   function opChance(myTpa, theirTpa, difficulty) {
     if (!(myTpa + theirTpa > 0)) return 0;
     const target = myTpa * pct(difficulty) / (myTpa + theirTpa) * ROLL_SIDES;
@@ -496,12 +541,13 @@
     const lossOf = failLoss(t, lossMult);
     const ops = OPS.map((op) => ({ ...op, p: opChance(myTpa, theirTpa, op.difficulty), loss: lossOf(op) }));
     const op = ops.find((o) => o.id === t.op) || ops[0];
-    return { off, def, offFactors, defFactors, lossFactors, lossMult, myTpa, theirTpa, ops, op };
+    const found = tpaFromLoss(t.find, { lossMult, def, smartCount: t.me.smart ? op.smart : 0 });
+    return { off, def, offFactors, defFactors, lossFactors, lossMult, myTpa, theirTpa, ops, op, found };
   }
 
   const api = {
     SPELLS, SPELL_BY_ID, OPS, OP_BY_ID, COUNCILORS, SPELL_PCT, MAX_TICKS, CASTER_WPA_WEIGHT,
-    councilorFor, magicOdds, removalOdds, isRemovalSpell, magicWarnings, thieveryOdds, opChance,
+    councilorFor, magicOdds, removalOdds, isRemovalSpell, magicWarnings, thieveryOdds, opChance, thievesFromLoss,
     spellStrength, drainRange, STRENGTH_MIN, DRAIN_MIN_PCT, DRAIN_MAX_PCT,
     sizeModifier, assassinateRate, MIN_MANA_COST, SIZE_MOD_FULL_ABOVE,
   };

@@ -400,6 +400,7 @@
     id: 'thievery',
     defaults: () => ({
       op: 'spy-on-province', acres: 1,
+      find: { lost: 0, thieves: 0, acres: 0 },
       me: { race: '', tpa: 1, inns: 0, espionage: false, silence: { on: false, n: 1 }, councilor: false, covert: false, smart: false },
       them: { race: '', tpa: 1, inns: 0, alarm: { on: false, n: 1 }, arcane: { on: false, n: 1 }, councilor: false },
     }),
@@ -415,6 +416,12 @@
     },
 
     action(action, btn, state) {
+      if (action === 'useFoundTpa') {
+        const f = O.thieveryOdds(state.thievery).found;
+        if (!f.ok) return false;
+        state.thievery.them.tpa = Number((Number.isFinite(f.raw.hi) ? (f.raw.lo + f.raw.hi) / 2 : f.raw.lo).toFixed(3));
+        return true;
+      }
       if (action !== 'pickOp') return false;
       state.thievery.op = btn.dataset.op;
       return true;
@@ -459,6 +466,20 @@
 
       const acres = fillSize('#thSize', '#thSizeNote', t.acres);
       $('#thKill').textContent = `${trim(O.assassinateRate(acres) * 100, 3)}%`;
+
+      // Their TPA from a failed op. With no top to the range it reads "≥ floor".
+      const f = r.found;
+      const span = (v, fmt) => (!Number.isFinite(v.hi) ? `≥ ${fmt(v.lo)}` : fmt(v.lo) === fmt(v.hi) ? fmt(v.lo) : `${fmt(v.lo)}–${fmt(v.hi)}`);
+      const fmtTpa = (n) => n.toFixed(3);
+      $('#thFindMod').textContent = f.ok ? span(f.modded, fmtTpa) : '—';
+      $('#thFindRaw').textContent = f.ok ? span(f.raw, fmtTpa) : '—';
+      $('#thFindThieves').textContent = f.ok ? span(f.thieves, (n) => n.toLocaleString('en-US')) : '—';
+      $('#thFindModNote').textContent = f.ok ? `raw ${fmtMult(r.def)} defence` : '';
+      $('#thFindBase').textContent = !f.ready ? '' : f.smart ? `Smart Thieves, of ${fmtCount(f.base)}` : 'of all your thieves';
+      $('#thFindUse').disabled = !f.ok;
+      $('#thFindWarn').textContent = f.ready && !f.ok ? `${r.op.name} can cost you ${f.max.toLocaleString('en-US')} at most with these numbers.`
+        : f.ok && !Number.isFinite(f.thieves.hi) ? 'That is the most this op can cost you, so the range has no top.'
+          : '';
     },
   };
 
