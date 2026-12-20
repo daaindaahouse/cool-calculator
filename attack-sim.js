@@ -121,11 +121,23 @@
       out.land.gained = [out.land.taken[0] * LAND.bonus[0], out.land.taken[1] * LAND.bonus[1]];
       out.land.gainedOfOwn = out.land.gained.map((g) => g * size);
     } else if (type === 'massacre') {
-      // MassacreAttack::grabLand(): no win check, and the army ratio is not capped.
-      const raw = t.landPct / 100 * match * army;
+      // MassacreAttack::grabLand(): no win check, and the army ratio is not capped. The acres
+      // are: a third of your own at most, and never more than they have. A province left on
+      // 0 acres is set to Killed by the next tick (tkoc.net_server/Server.class.inc.php: handleDead()).
+      const perArmy = t.landPct / 100 * match;
+      const raw = perArmy * army;
       const cap = t.landCapOfOwn / size;
-      const share = Math.min(raw, cap, 1);
-      out.razed = { share, capped: raw > Math.min(cap, 1), burn: Math.min(t.burnMax, share * t.burnTimes * Math.min(1, match)), burnTicks: t.burnTicks };
+      const limit = Math.min(cap, 1);
+      const share = Math.min(raw, limit);
+      out.razed = {
+        share,
+        capped: raw > limit,
+        limit: cap < 1 ? 'own' : 'all', // which of the two stops it
+        capAt: limit / perArmy, // army ratio where it stops growing
+        killed: share >= 1,
+        burn: Math.min(t.burnMax, share * t.burnTimes * Math.min(1, match)),
+        burnTicks: t.burnTicks,
+      };
     } else {
       // PillageAttack::grabLand(): no win check; calcRatio() takes smaller / larger army.
       const power = army > 0 ? Math.min(army, 1 / army) : 0;

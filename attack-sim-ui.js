@@ -22,6 +22,9 @@
 
   const read = (a) => ({ type: a.type, size: a.size / 100, army: a.army / 100, guard: a.guard / 100, morale: a.morale });
 
+  /** Top of the attack slider and chart, in percent. A Massacre keeps growing past 300%, so it runs to a fifth past where the acres stop growing. */
+  const armyTop = (r) => (r.type === 'massacre' ? Math.max(RANGE.army[1], Math.ceil(r.razed.capAt * 1.2) * 100) : RANGE.army[1]);
+
   /** The one figure the charts and the headline track for each attack type, as a share. */
   const GAIN = {
     main: { title: 'Acres gained', of: 'of your acres', value: (r) => (r.land.gainedOfOwn[0] + r.land.gainedOfOwn[1]) / 2 },
@@ -40,8 +43,10 @@
         + op('=') + cell('You gain', span(r.land.gainedOfOwn, 100), 'of your acres', 'final');
     }
     if (r.type === 'massacre') {
-      return cell('Acres destroyed', pct(r.razed.share), r.razed.capped ? 'capped at a third of your acres' : 'of their acres', 'final')
-        + cell('Buildings burned', pct(r.razed.burn), `of what is left, rebuilding ${r.razed.burnTicks.join('–')} ticks`)
+      const stop = r.razed.limit === 'own' ? 'capped at a third of your acres' : 'all of their acres';
+      return cell('Acres destroyed', pct(r.razed.share), r.razed.capped || r.razed.killed ? stop : 'of their acres', 'final')
+        + (r.razed.killed ? cell('Buildings burned', '—', 'nothing left')
+          : cell('Buildings burned', pct(r.razed.burn), `of what is left, rebuilding ${r.razed.burnTicks.join('–')} ticks`))
         + cell('You gain', '—', 'no land');
     }
     return cell('Base', pct(r.loot.max))
@@ -51,9 +56,15 @@
   }
 
   const GAIN_NOTE = {
-    main: `Land does not grow with a bigger win. The formula switches outside ${trim(S.LAND_BAND[0] * 100, 0)}–${trim(S.LAND_BAND[1] * 100, 0)}% target size: a target just over ${trim(S.LAND_BAND[1] * 100, 0)}% gives more land for less morale than one at ${trim(S.LAND.best * 100, 0)}%.`,
-    massacre: 'Grows with your attack over their defence with no upper limit, and a loss still destroys.',
-    pillage: 'Sending more than their defence lowers the loot. A loss still steals.',
+    main: () => `Land does not grow with a bigger win. The formula switches outside ${trim(S.LAND_BAND[0] * 100, 0)}–${trim(S.LAND_BAND[1] * 100, 0)}% target size: a target just over ${trim(S.LAND_BAND[1] * 100, 0)}% gives more land for less morale than one at ${trim(S.LAND.best * 100, 0)}%.`,
+    massacre: (r) => {
+      const at = `${Math.ceil(r.razed.capAt * 100).toLocaleString('en')}%`;
+      const stop = r.razed.limit === 'own'
+        ? `It stops at a third of your acres, reached here at ${at} attack.`
+        : `A target a third of your acres or smaller can lose every acre in one hit, here at ${at} attack.`;
+      return `Grows with your attack over their defence, and a loss still destroys. ${stop} A province left on 0 acres is killed at the next tick.`;
+    },
+    pillage: () => 'Sending more than their defence lowers the loot. A loss still steals.',
   };
   const ARMY_NOTE = {
     main: '',
@@ -71,15 +82,20 @@
     const stepOnly = r.type === 'main';
     $('#asArmyChartCard').hidden = stepOnly;
     $('#asSizeChartCard').classList.toggle('span2', stepOnly);
-    for (const [key, label, step] of [['size', 'Target acres, % of yours', 1], ['army', 'Your attack, % of their defence', 2]]) {
+    for (const [key, label, most] of [['size', 'Target acres, % of yours', 220], ['army', 'Your attack, % of their defence', 145]]) {
       if (key === 'army' && stepOnly) continue;
-      const [lo, hi] = RANGE[key];
+      const lo = RANGE[key][0];
+      const hi = key === 'army' ? armyTop(r) : RANGE[key][1];
+      const n = Math.min(hi - lo, most); // whole-percent samples, evenly spread
       const base = key === 'size' && ifWin ? { ...a, army: 101 } : a;
       const at = (x) => gain.value(S.simulate(read({ ...base, [key]: x })));
       const now = at(Number(a[key]) || 0);
       const title = gain.title + (base === a ? '' : ' on a win');
       const pts = [];
-      for (let x = lo; x <= hi; x += step) pts.push({ x, y: at(x) });
+      for (let i = 0; i <= n; i++) {
+        const x = Math.round(lo + (hi - lo) * i / n);
+        pts.push({ x, y: at(x) });
+      }
       const peak = Math.max(now, ...pts.map((p) => p.y));
       const yMax = Math.max(0.04, Math.ceil(peak * 100 / 4) * 4 / 100);
       $(`#as${key === 'size' ? 'Size' : 'Army'}ChartTitle`).textContent = `${title} by ${key === 'size' ? 'target acres' : 'your attack'}`;
@@ -112,10 +128,17 @@
       $('#asResult').textContent = r.win ? 'Win' : 'Loss';
       const none = r.type === 'main' && !r.win;
       $('#asGain').textContent = none ? 'No land' : r.type === 'main' ? `+${span(r.land.gainedOfOwn, 100)}` : pct(gain.value(r));
-      $('#asGainSub').textContent = none ? 'your attack must be over their defence' : `${gain.title.toLowerCase()}, ${gain.of}`;
+      $('#asGainSub').textContent = none ? 'your attack must be over their defence'
+        : r.type === 'massacre' && r.razed.killed ? 'every acre destroyed, province killed'
+          : `${gain.title.toLowerCase()}, ${gain.of}`;
       $('#asMoraleAfter').textContent = `${trim(r.moraleAfter)}%`;
 
       // Inputs
+      // The attack slider reaches further for a Massacre. app.js has already set its value
+      // against the old top, so set it again.
+      const armySlider = $('input[type="range"][data-k="attacksim.army"]');
+      armySlider.max = armyTop(r);
+      if (document.activeElement !== armySlider) armySlider.value = a.army;
       const guardRow = $('#asGuardRow');
       guardRow.classList.toggle('is-dim', r.type === 'massacre');
       for (const input of guardRow.querySelectorAll('input')) input.disabled = r.type === 'massacre';
@@ -124,7 +147,7 @@
 
       // Gains
       $('#asGainCells').innerHTML = gainCells(r);
-      $('#asGainNote').textContent = GAIN_NOTE[r.type];
+      $('#asGainNote').textContent = GAIN_NOTE[r.type](r);
       $('#asGold').textContent = `+${trim(r.goldPerPoint * 1000, 0)} gold a tick for each 1,000 attack points while the army is out (${r.back} ticks), before your income bonuses.`;
 
       // Morale
