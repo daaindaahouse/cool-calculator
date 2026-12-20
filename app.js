@@ -77,7 +77,10 @@
   const CAPS = { blacksmiths: 40, docks: 10, walls: 20 };
   const PER_STACK = { enrage: 1.075, rufunka: 1.25, shield: 1.10 };
   const WINTER_DEF = 1.05;
-  const SOP_VARIANCE = 1.10;
+  // SoP rolls each unit count by a whole percent from -5 to +5 (randomNess in
+  // thievery/SpyOnProvince.class.inc.php, randomPercent in ThieveryBase.class.inc.php).
+  // Worst case the sheet shows 95% of the real count, so the real one is 1/0.95 of it.
+  const SOP_VARIANCE = 1 / 0.95;
 
   /* ------------------------------------------------------------------ *
    * Parsing
@@ -497,7 +500,7 @@
       case 'buildings': return f.parts.filter((p) => p.active).map((p) => `${p.label} ${trimNum(p.pct, 1)}%`).join(' + ');
       case 'walls': return `${f.label} ${trimNum((f.mult - 1) * 100, 1)}%`;
       case 'enrage': case 'rufunka': case 'shield': return `${f.label} ×${clamp(s[f.id].n, 0, 99)}`;
-      case 'sopVar': return 'SOP ±10%';
+      case 'sopVar': return 'SOP ±5%';
       default: return f.label;
     }
   }
