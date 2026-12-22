@@ -97,7 +97,9 @@
   /**
    * in: { type, size, army, guard, morale }
    *   size   target acres / your acres
-   *   army   your attack points / their defence points, as that attack type counts them
+   *   army   your attack points / their defence points, as that attack type counts them,
+   *          bonuses included on both sides. Live differs from the source here for Massacre:
+   *          see LIVE_DEVIATIONS.md.
    *   guard  your sent army's defence points / their home army's attack points
    *   morale your morale before the attack
    */

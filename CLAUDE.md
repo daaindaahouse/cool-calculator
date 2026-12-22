@@ -33,6 +33,11 @@ re-derive formulas and numbers from it, never paste or translate its code into
 this repo. When a formula in the site comes from the source, say which file and
 function in a comment so it can be re-checked.
 
+The live game has moved on from this source in places. `LIVE_DEVIATIONS.md` lists
+the known differences: check it before relying on the source, follow live where
+they differ, and add to it whenever the user reports a new one. `CODE_INDEX.md`
+describes the source only.
+
 ## Layout
 
 - `app.js`: page shell (tabs, saved state, input binding) and the Attack calculator.

@@ -68,7 +68,7 @@
   };
   const ARMY_NOTE = {
     main: '',
-    massacre: 'Massacre adds your sent defence points to your attack, rounds your attack bonus to a whole multiple (under +50% counts as nothing, +50% or more doubles) and ignores their defence bonuses.',
+    massacre: 'Massacre adds your sent defence points to your attack.',
     pillage: '',
   };
 
