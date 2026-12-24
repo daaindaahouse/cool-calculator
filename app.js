@@ -210,7 +210,9 @@
       + (st.spring ? SPRING_MAX_MORALE : 0)
       + (mc && s.moraleCouncilor ? COUNCILORS[mc].maxMorale : 0);
     const morale = Number(s.morale) || 0;
-    const moraleMult = isAtk ? morale / 100 : 1 + (morale - 100) / 1000;
+    // Attack always scales with morale. Defence gets morale/100 only above 100% and loses
+    // nothing below it (MainAttack::calculate() in attack/MainAttack.class.inc.php).
+    const moraleMult = isAtk ? morale / 100 : Math.max(1, morale / 100);
 
     const rawUsed = s.ov.raw ?? raw;
     const bonusUsed = s.ov.bonus != null ? 1 + s.ov.bonus / 100 : bonus;
